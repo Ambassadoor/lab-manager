@@ -211,7 +211,6 @@ export type BugReportInput = Pick<BugReportCreate, EditableKeys<BugReportCreate>
 export type FeedbackCreate = components['schemas']['FeedbackCreate'];
 export type FeedbackInput = Pick<FeedbackCreate, EditableKeys<FeedbackCreate>>;
 
-
-export type RegistryResponse = components['schemas']['RegistryResponse']
-export type QueryRequest = components['schemas']['QueryRequest']
-export type QueryCondition = components['schemas']['QueryCondition']
+export type RegistryResponse = components['schemas']['RegistryResponse'];
+export type QueryRequest = components['schemas']['QueryRequest'];
+export type QueryCondition = components['schemas']['QueryCondition'];

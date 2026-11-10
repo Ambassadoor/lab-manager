@@ -406,16 +406,16 @@ export const Navbar = (): JSX.Element | null => {
                         <ListItemText primary={label} />
                       </ListItemButton>
                     ))}
-                      <ListItemButton
-                        component={NavLink}
-                        to="/reports/"
-                        end
-                        sx={navLinkSx}
-                        onClick={closeMobileMenu}
-                      >
-                        <ListItemText primary="Reports"/>
-                      </ListItemButton>
                     <Divider />
+                    <ListItemButton
+                      component={NavLink}
+                      to="/reports/"
+                      end
+                      sx={navLinkSx}
+                      onClick={closeMobileMenu}
+                    >
+                      <ListItemText primary="Reports" />
+                    </ListItemButton>
                   </>
                 )}
                 <ListItemButton

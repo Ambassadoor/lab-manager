@@ -32,7 +32,6 @@ import { NotFound, StatusPage } from './components/shared/NotFound';
 import { SdsSearch } from './components/sds/SdsSearch';
 import { SdsViewer } from './components/sds/SdsViewer';
 import { useFeedback } from './components/feedback/FeedbackContext';
-import { chipClasses } from '@mui/material';
 import { Reports } from './components/reports/Reports';
 
 // Component to show when an error is thrown. In practice this only ever
@@ -190,11 +189,9 @@ export default function App() {
               },
               {
                 path: 'reports',
-                element: <RequireRole role='stockroom' />,
-                children: [
-                  { index: true, element: <Reports/>}
-                ]
-              }
+                element: <RequireRole role="stockroom" />,
+                children: [{ index: true, element: <Reports /> }],
+              },
             ],
             // Catches unsupported routes
             { path: '*', element: <NotFound /> },
