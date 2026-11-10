@@ -1477,7 +1477,7 @@ export interface components {
     RegistryResponse: {
       key: string;
       label: string;
-      type: string;
+      type: components['schemas']['TypeEnum'];
       operations: string[];
       choices: components['schemas']['RegistryChoices'][];
     };
@@ -1541,6 +1541,16 @@ export interface components {
     SuccessMessage: {
       detail: string;
     };
+    /**
+     * @description * `text` - text
+     *     * `number` - number
+     *     * `date` - date
+     *     * `choice` - choice
+     *     * `boolean` - boolean
+     *     * `location` - location
+     * @enum {string}
+     */
+    TypeEnum: 'text' | 'number' | 'date' | 'choice' | 'boolean' | 'location';
     User: {
       readonly id: number;
       /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */

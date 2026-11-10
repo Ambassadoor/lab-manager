@@ -6335,7 +6335,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/TypeEnum"
                     },
                     "operations": {
                         "type": "array",
@@ -6552,6 +6552,18 @@
                 "required": [
                     "detail"
                 ]
+            },
+            "TypeEnum": {
+                "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "choice",
+                    "boolean",
+                    "location"
+                ],
+                "type": "string",
+                "description": "* `text` - text\n* `number` - number\n* `date` - date\n* `choice` - choice\n* `boolean` - boolean\n* `location` - location"
             },
             "User": {
                 "type": "object",

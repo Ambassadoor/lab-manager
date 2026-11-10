@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from apps.reports.registry import FieldTypes
 
 
 class QueryConditionSerializer(serializers.Serializer):
@@ -19,6 +20,6 @@ class RegistryChoicesSerializer(serializers.Serializer):
 class RegistryResponseSerializer(serializers.Serializer):
     key = serializers.CharField()
     label = serializers.CharField()
-    type = serializers.CharField()
+    type = serializers.ChoiceField(choices=FieldTypes)
     operations = serializers.ListField(child=serializers.CharField())
     choices = RegistryChoicesSerializer(many=True)

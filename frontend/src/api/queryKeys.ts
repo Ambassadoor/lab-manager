@@ -35,6 +35,11 @@ export const locationKeys = {
   menu: () => [...locationKeys.all, 'menu'] as const,
 };
 
+export const reportKeys = {
+  all: ['reports'] as const,
+  fields: () => [...reportKeys.all, 'fields'] as const
+}
+
 export const dashboardKeys = {
   all: ['dashboard'] as const,
 };
