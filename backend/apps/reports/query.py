@@ -4,51 +4,24 @@ import datetime
 from datetime import timedelta
 from functools import reduce
 from apps.inventory.models.containers import Container
-from apps.reports.registry import (
-    FieldTypes,
-    type_operations,
-    container_filter_fields,
-    empty_rules,
-)
 from django.db.models import Q
 from django.utils import timezone
 from decimal import Decimal, InvalidOperation
-
-operations = {
-    FieldTypes.TEXT: {
-        "contains": "__icontains",
-        "equals": "__iexact",
-    },
-    FieldTypes.NUMBER: {
-        "eq": "__exact",
-        "lt": "__lt",
-        "lte": "__lte",
-        "gt": "__gt",
-        "gte": "__gte",
-    },
-    FieldTypes.DATE: {
-        "before": "__lt",
-        "after": "__gt",
-        "on": "__exact",
-        "older_than_days": "__lt",
-        "within_days": "__gte",
-    },
-    FieldTypes.CHOICE: {"is": "__exact", "is_any_of": "__in"},
-    FieldTypes.BOOLEAN: {"is": "__exact"},
-    FieldTypes.LOCATION: {"in": "location__full_text__icontains"},
-}
+from apps.reports.operations import ValueKinds
+from apps.reports.fields import container_filter_fields, FieldTypes
+from apps.reports.registry import empty_rules
 
 operators = {"or": operator.or_, "and": operator.and_}
 
 
 def convert_to_q(field, operation, value=None):
-    property_type = field.type
     path = field.path
 
-    lookup = operations.get(property_type).get(operation)
+    lookup = next((op.lookup for op in field.operations if op.key == operation), None)
+    # lookup = operations.get(property_type).get(operation)
 
     if operation in ["is_empty", "is_not_empty"]:
-        rules = field.empty_when if field.empty_when is not None else empty_rules[property_type]
+        rules = field.empty_when if field.empty_when is not None else empty_rules[field.type]
         q = reduce(operator.or_, [Q(**{f"{path}{k}": v}) for k, v in rules.items()])
         if operation == "is_not_empty":
             q = ~q
@@ -83,8 +56,8 @@ def _is_valid_operator(definition):
             None,
         )
         operation = condition["op"]
-        allowed_operations = type_operations[current_field.type]
-        if operation not in allowed_operations:
+        allowed_operations = current_field.operations
+        if operation not in [op.key for op in allowed_operations]:
             invalid_operators.append(
                 f"{condition['field']} does not support the {condition['op']} operation."
             )
@@ -133,44 +106,65 @@ def _check_choices(field, op, value):
 def _has_necessary_value(definition):
     missing_values = []
     for condition in definition["conditions"]:
-        if condition.get("value") is None:
-            if condition.get("op") not in ["is_empty", "is_not_empty"]:
-                missing_values.append(condition["field"])
+        f, o, value = condition.get("field"), condition.get("op"), condition.get("value")
+        field = next((ff for ff in container_filter_fields if ff.key == f), None)
+        operation = next((op for op in field.operations if op.key == o))
+        value_kind = operation.value_kind
+
+        if value is None and value_kind is not ValueKinds.NONE:
+            missing_values.append(field.label)
         else:
-            field = next(f for f in container_filter_fields if f.key == condition.get("field"))
-            value = condition.get("value")
-            op = condition.get("op")
-            if field.type == FieldTypes.NUMBER:
-                try:
-                    Decimal(value)
-                except (InvalidOperation, ValueError, TypeError):
-                    raise ValueError(f"The value for {field.label} must be a number")
-            if field.type == FieldTypes.CHOICE:
-                _check_choices(field, op, value)
-            if field.type == FieldTypes.DATE:
-                if op in ["older_than_days", "within_days"]:
-                    try:
-                        num = Decimal(value)
-                        if not num % 1 == 0 or isinstance(value, str):
-                            raise ValueError
-                    except (ValueError, TypeError, InvalidOperation):
-                        raise ValueError(
-                            f"The value for {field.label} must be a whole number when using {op}"
-                        )
-                    try:
-                        # The same conversion convert_to_q makes; past about
-                        # 2.7 million years, timedelta overflows
-                        timedelta(days=int(num))
-                    except OverflowError:
-                        raise ValueError(f"{value} days is too many for {field.label}")
-                elif op == "is_empty":
-                    raise ValueError(f"No value should be provided for {op}")
-                else:
+            match value_kind:
+                case ValueKinds.TEXT:
+                    if not isinstance(value, str):
+                        raise ValueError(f"The value for {field.label} must be a str")
+                case ValueKinds.NUMBER:
+                    if field.type is FieldTypes.NUMBER:
+                        try:
+                            Decimal(value)
+                        except (InvalidOperation, ValueError, TypeError):
+                            raise ValueError(f"The value for {field.label} must be a number")
+                    elif field.type is FieldTypes.DATE:
+                        try:
+                            num = Decimal(value)
+                            if not num % 1 == 0 or isinstance(value, str):
+                                raise ValueError
+                        except (ValueError, TypeError, InvalidOperation):
+                            raise ValueError(
+                                f"The value for {field.label} must be a whole number when using {o}"
+                            )
+                        try:
+                            # The same conversion convert_to_q makes; past about
+                            # 2.7 million years, timedelta overflows
+                            timedelta(days=int(num))
+                        except OverflowError:
+                            raise ValueError(f"{value} days is too many for {field.label}")
+                case ValueKinds.DATE:
                     try:
                         datetime.date.fromisoformat(str(value))
                     except ValueError:
                         raise ValueError(f"The value for {field.label} must be a date")
-
+                case ValueKinds.CHOICE:
+                    _check_choices(field, o, value)
+                    if not isinstance(value, str):
+                        raise ValueError(
+                            f"The value for {field.label} with the operation {o} must be a string"
+                        )
+                case ValueKinds.CHOICES:
+                    _check_choices(field, o, value)
+                    if not isinstance(value, list) or not all(isinstance(c, str) for c in value):
+                        raise ValueError("The provided value must be a list of strings")
+                case ValueKinds.NONE:
+                    if value is not None:
+                        raise ValueError(
+                            f"No values should be provided for {field.label} when using {o}"
+                        )
+                case ValueKinds.BOOLEAN:
+                    if not isinstance(value, bool):
+                        raise ValueError("The provided value should be either True or False")
+                case ValueKinds.LOCATION:
+                    # TODO: Need to determine how were filtering by location and then create value check here
+                    pass
     if missing_values:
         raise ValueError(f"The following fields are missing values: {missing_values}")
 

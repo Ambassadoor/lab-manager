@@ -1,5 +1,4 @@
 import pytest
-
 from datetime import timedelta
 from decimal import Decimal
 from apps.reports.query import run_query
@@ -319,7 +318,7 @@ PERCENT_CASES = {
 
 @pytest.mark.django_db
 def test_percent_remaining_annotation_matches_the_property(make_container, make_weight_reading):
-    from apps.reports.registry import percent_remaining
+    from apps.reports.fields import percent_remaining
 
     now = timezone.now()
     for slug, (quantity, unit, density, tare, weight) in PERCENT_CASES.items():

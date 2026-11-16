@@ -20,8 +20,9 @@ class RegistryView(ViewSet):
 
     @extend_schema(request=None, responses=RegistryResponseSerializer(many=True))
     def list(self, request, *args, **kwargs):
+        data = RegistryResponseSerializer(return_registry(), many=True).data
 
-        return Response(return_registry())
+        return Response(data)
 
 
 class QueryView(ViewSet):

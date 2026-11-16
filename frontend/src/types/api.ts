@@ -1311,6 +1311,11 @@ export interface components {
     };
     /** @enum {unknown} */
     NullEnum: null;
+    Operations: {
+      key: string;
+      label: string;
+      value_kind: components['schemas']['ValueKindEnum'];
+    };
     PatchedChemicalStorageCategories: {
       readonly id?: number;
       shorthand?: string;
@@ -1465,7 +1470,7 @@ export interface components {
     QueryCondition: {
       field: string;
       op: string;
-      value?: unknown;
+      value?: (string | number | boolean | string[]) | null;
     };
     QueryRequest: {
       conditions: components['schemas']['QueryCondition'][];
@@ -1478,7 +1483,7 @@ export interface components {
       key: string;
       label: string;
       type: components['schemas']['TypeEnum'];
-      operations: string[];
+      operations: components['schemas']['Operations'][];
       choices: components['schemas']['RegistryChoices'][];
     };
     /**
@@ -1585,6 +1590,26 @@ export interface components {
     UserLookupError: {
       detail: string;
     };
+    /**
+     * @description * `text` - text
+     *     * `number` - number
+     *     * `date` - date
+     *     * `choice` - choice
+     *     * `choices` - choices
+     *     * `none` - none
+     *     * `boolean` - boolean
+     *     * `location` - location
+     * @enum {string}
+     */
+    ValueKindEnum:
+      | 'text'
+      | 'number'
+      | 'date'
+      | 'choice'
+      | 'choices'
+      | 'none'
+      | 'boolean'
+      | 'location';
     WeighIn: {
       /** Format: decimal */
       weight: string;

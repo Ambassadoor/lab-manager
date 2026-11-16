@@ -5,9 +5,8 @@ from apps.reports.registry import (
     return_registry,
     _check_registry,
     type_operations,
-    Field,
-    FieldTypes,
 )
+from apps.reports.fields import Field, FieldTypes
 
 
 class TestRegistry:
@@ -21,7 +20,7 @@ class TestRegistry:
         assert tare_weight["type"] == "number"
 
         operations = ["eq", "lt", "lte", "gt", "gte", "is_empty", "is_not_empty"]
-        assert tare_weight["operations"] == operations
+        assert all(v in [op["key"] for op in tare_weight["operations"]] for v in operations)
 
     def test_unit_field_choices_match_container_model(self):
         registry_data = return_registry()

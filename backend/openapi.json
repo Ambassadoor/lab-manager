@@ -5821,6 +5821,25 @@
                     null
                 ]
             },
+            "Operations": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "value_kind": {
+                        "$ref": "#/components/schemas/ValueKindEnum"
+                    }
+                },
+                "required": [
+                    "key",
+                    "label",
+                    "value_kind"
+                ]
+            },
             "PatchedChemicalStorageCategories": {
                 "type": "object",
                 "properties": {
@@ -6288,6 +6307,23 @@
                         "type": "string"
                     },
                     "value": {
+                        "oneOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        ],
                         "nullable": true
                     }
                 },
@@ -6340,7 +6376,7 @@
                     "operations": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "$ref": "#/components/schemas/Operations"
                         }
                     },
                     "choices": {
@@ -6700,6 +6736,20 @@
                 "required": [
                     "detail"
                 ]
+            },
+            "ValueKindEnum": {
+                "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "choice",
+                    "choices",
+                    "none",
+                    "boolean",
+                    "location"
+                ],
+                "type": "string",
+                "description": "* `text` - text\n* `number` - number\n* `date` - date\n* `choice` - choice\n* `choices` - choices\n* `none` - none\n* `boolean` - boolean\n* `location` - location"
             },
             "WeighIn": {
                 "type": "object",

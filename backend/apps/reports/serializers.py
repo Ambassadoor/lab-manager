@@ -1,11 +1,27 @@
 from rest_framework import serializers
 from apps.reports.registry import FieldTypes
+from apps.reports.operations import ValueKinds
+from drf_spectacular.utils import extend_schema_field
+
+
+@extend_schema_field(
+    {
+        "oneOf": [
+            {"type": "string"},
+            {"type": "number"},
+            {"type": "boolean"},
+            {"type": "array", "items": {"type": "string"}},
+        ]
+    }
+)
+class ConditionValueField(serializers.JSONField):
+    pass
 
 
 class QueryConditionSerializer(serializers.Serializer):
     field = serializers.CharField()
     op = serializers.CharField()
-    value = serializers.JSONField(required=False, allow_null=True)
+    value = ConditionValueField(required=False, allow_null=True)
 
 
 class QueryRequestSerializer(serializers.Serializer):
@@ -17,9 +33,15 @@ class RegistryChoicesSerializer(serializers.Serializer):
     label = serializers.CharField()
 
 
+class OperationsSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    label = serializers.CharField()
+    value_kind = serializers.ChoiceField(choices=ValueKinds)
+
+
 class RegistryResponseSerializer(serializers.Serializer):
     key = serializers.CharField()
     label = serializers.CharField()
     type = serializers.ChoiceField(choices=FieldTypes)
-    operations = serializers.ListField(child=serializers.CharField())
+    operations = OperationsSerializer(many=True)
     choices = RegistryChoicesSerializer(many=True)

@@ -166,7 +166,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "apps.users.models.User.Role",
         "LabelTemplateFieldRoleEnum": "apps.inventory.models.LabelTemplateField.Role",
-        "ReportFieldTypeEnum": "apps.reports.registry.FieldTypes"
+        "ReportFieldTypeEnum": "apps.reports.fields.FieldTypes",
+        "ReportValueTypeEnum": "apps.reports.operations.ValueKinds",
     },
 }
 
