@@ -43,7 +43,7 @@ export const SdsSearch = () => {
   const navigate = useNavigate();
 
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
+    <Container maxWidth="sm" sx={{ py: 4, flex: 1, minHeight: 0 }}>
       <Typography variant="h4" sx={{ mb: 1 }}>
         Search Safety Data Sheets
       </Typography>

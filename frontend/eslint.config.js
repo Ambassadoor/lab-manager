@@ -18,5 +18,20 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // The TypeScript version, not the base no-unused-vars, which doesn't
+      // understand types (it flags parameter names inside function types).
+      // A leading underscore marks a name as deliberately unused, e.g. the
+      // key dropped in `const { [key]: _, ...rest } = obj`.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+        },
+      ],
+    },
   },
 ])

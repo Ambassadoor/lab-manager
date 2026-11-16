@@ -2,6 +2,7 @@
 // Keys are hierarchical arrays so invalidateQueries({ queryKey: someKeys.all })
 // prefix-matches every query under that resource (list, detail, related sub-resources, etc).
 
+import type { QueryCondition } from '../types';
 import type { ChemicalListParams, ContainerListParams } from './inventory';
 import type { LabelTemplateListParams } from './labelTemplates';
 import type { SdsListParams } from './sds';
@@ -36,8 +37,13 @@ export const locationKeys = {
 };
 
 export const reportKeys = {
-  all: ['reports'] as const,
+  all: ['reportFields'] as const,
   fields: () => [...reportKeys.all, 'fields'] as const,
+};
+
+export const reportQueryKeys = {
+  all: ['reports'] as const,
+  reports: (submitted: QueryCondition[]) => [...reportQueryKeys.all, 'reports', submitted] as const,
 };
 
 export const dashboardKeys = {

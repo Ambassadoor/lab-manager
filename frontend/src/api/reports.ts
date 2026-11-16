@@ -1,7 +1,7 @@
 import { apiFetch } from './client';
 import type { RegistryResponse, QueryRequest, Container } from '../types';
 
-export const getFields = (): Promise<RegistryResponse[]> => {
+export const getFields = (): Promise<RegistryResponse> => {
   return apiFetch('/api/reports/fields/');
 };
 
