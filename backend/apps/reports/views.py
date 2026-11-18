@@ -5,7 +5,7 @@ from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from apps.users.models import User
 from apps.reports.registry import return_registry
-from apps.inventory.serializers import ContainerSerializer
+from apps.reports.serializers import ContainerReportSerializer
 from apps.reports.query import run_query
 from rest_framework.serializers import ValidationError
 from apps.inventory.schema import ERROR_DETAIL
@@ -33,7 +33,7 @@ class QueryView(ViewSet):
 
     @extend_schema(
         request=QueryRequestSerializer,
-        responses={200: ContainerSerializer(many=True), 400: ERROR_DETAIL},
+        responses={200: ContainerReportSerializer(many=True), 400: ERROR_DETAIL},
     )
     def create(self, request):
         try:
@@ -42,6 +42,6 @@ class QueryView(ViewSet):
             queryset = run_query(serializer.validated_data).for_display().order_by("id")
         except ValueError as error:
             raise ValidationError({"detail": str(error)})
-        data = ContainerSerializer(queryset, many=True).data
+        data = ContainerReportSerializer(queryset, many=True).data
 
         return Response(data)

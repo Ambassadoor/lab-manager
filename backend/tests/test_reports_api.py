@@ -4,7 +4,7 @@ import pytest
 from django.utils import timezone
 
 from apps.inventory.models import Container
-from apps.inventory.serializers import ContainerSerializer
+from apps.reports.serializers import ContainerReportSerializer
 
 FIELDS_URL = "/api/reports/fields/"
 QUERY_URL = "/api/reports/query/"
@@ -42,7 +42,7 @@ class TestReportAPI:
             QUERY_URL, condition("name", "contains", "match"), format="json"
         )
 
-        expected = ContainerSerializer(
+        expected = ContainerReportSerializer(
             Container.objects.filter(slug="matches").for_display(), many=True
         ).data
         assert response.status_code == 200

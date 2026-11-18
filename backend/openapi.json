@@ -4442,7 +4442,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/Container"
+                                        "$ref": "#/components/schemas/ContainerReport"
                                     }
                                 }
                             }
@@ -5122,6 +5122,120 @@
                     "full_path",
                     "id",
                     "name"
+                ]
+            },
+            "ContainerReport": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true,
+                        "maxLength": 50,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "label": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true,
+                        "maxLength": 200
+                    },
+                    "manufacturer": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true,
+                        "maxLength": 50
+                    },
+                    "tare_weight": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,4}(?:\\.\\d{0,4})?$",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Container weight"
+                    },
+                    "date_received": {
+                        "type": "string",
+                        "format": "date",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Received on"
+                    },
+                    "unit": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "date_discarded": {
+                        "type": "string",
+                        "format": "date",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Discarded on"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "last_checkout": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "last_weighed": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "current_weight": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,4}(?:\\.\\d{0,4})?$",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "percent_remaining": {
+                        "type": "number",
+                        "format": "double",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "location": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "current_weight",
+                    "date_discarded",
+                    "date_received",
+                    "id",
+                    "label",
+                    "last_checkout",
+                    "last_weighed",
+                    "location",
+                    "manufacturer",
+                    "name",
+                    "percent_remaining",
+                    "slug",
+                    "tare_weight",
+                    "unit"
                 ]
             },
             "ContainerSlug": {

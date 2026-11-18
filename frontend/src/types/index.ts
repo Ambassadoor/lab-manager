@@ -42,6 +42,7 @@ type ApiLocation = components['schemas']['Location'];
 export type ContainerWrite = components['schemas']['ContainerWrite'];
 // Matches DRF's partial=True PATCH semantics — same fields as ContainerWrite, all optional.
 export type ContainerPatch = components['schemas']['PatchedContainerWrite'];
+export type ContainerReport = components['schemas']['ContainerReport'];
 
 // Detects which keys of a generated schema type are `readonly` (i.e. DRF
 // read_only=True fields). `readonly` only exists at compile time, so this

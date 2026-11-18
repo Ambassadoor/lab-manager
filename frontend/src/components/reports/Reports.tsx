@@ -6,6 +6,7 @@ import {
   AccordionActions,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Box,
   Button,
   Container,
@@ -21,8 +22,10 @@ import {
 } from '@mui/material';
 import { PageHeader } from '../shared/PageHeader';
 import { useState } from 'react';
-import type { RegistryResponse, RegistryField, QueryCondition } from '../../types';
+import type { RegistryResponse, RegistryField, QueryCondition, ContainerReport } from '../../types';
 import { Clear, FilterAlt } from '@mui/icons-material';
+import { DataTable } from '../shared/DataTable';
+import type { ColDef } from 'ag-grid-community';
 
 type reportInputParams = {
   operation: Operation;
@@ -229,6 +232,7 @@ export const Reports = () => {
     isPending,
     isError,
     error,
+    refetch,
   } = useQuery({
     queryKey: reportKeys.fields(),
     queryFn: getFields,
@@ -240,6 +244,7 @@ export const Reports = () => {
     isPending: reportIsPending,
     isError: reportIsError,
     error: reportError,
+    fetchStatus: reportFetchStatus,
   } = useQuery({
     queryKey: reportQueryKeys.reports(submitted!),
     queryFn: () => runReport({ conditions: submitted! }),
@@ -267,6 +272,19 @@ export const Reports = () => {
         sx={{ borderBottom: '1px solid lightGray', pl: 2 }}
         disableGutters
       >
+        {isError && (
+          <Alert
+            action={
+              <Button color="inherit" size="small" onClick={() => refetch()}>
+                Retry
+              </Button>
+            }
+            severity="error"
+            sx={{ mr: 2 }}
+          >
+            There was an issue loading the report filters: {error.message}
+          </Alert>
+        )}
         <PageHeader title="Reports" subtitle="Generate and manage reports." />
       </Container>
       {!isPending && !isError && fields && (
@@ -318,13 +336,22 @@ export const Reports = () => {
               ))}
             </Stack>
           </Drawer>
-          <Box sx={{ flex: 1 }}>
-            {report && !reportIsPending && !reportIsError && <>{report.length} results</>}
-            {reportIsError && <>{reportError.message}</>}
+          <Box sx={{ flex: 1, overflowY: 'hidden' }}>
+            <DataTable<ContainerReport>
+              height="stretch"
+              align="start"
+              rowData={report}
+              columnDefs={fields.map<ColDef>((f) => {
+                return { field: f.key, headerName: f.label };
+              })}
+              pageSize={50}
+              isLoading={reportIsPending && reportFetchStatus !== 'idle'}
+              isError={reportIsError}
+              errorMessage={reportError instanceof Error ? reportError.message : undefined}
+            />
           </Box>
         </Box>
       )}
-      {isError && <>{error.message}</>}
     </Container>
   );
 };

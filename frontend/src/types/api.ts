@@ -1086,6 +1086,40 @@ export interface components {
       name: string;
       readonly full_path: string;
     };
+    ContainerReport: {
+      readonly id: number | null;
+      readonly slug: string | null;
+      readonly label: string | null;
+      readonly name: string | null;
+      readonly manufacturer: string | null;
+      /**
+       * Container weight
+       * Format: decimal
+       */
+      readonly tare_weight: string | null;
+      /**
+       * Received on
+       * Format: date
+       */
+      readonly date_received: string | null;
+      readonly unit: string | null;
+      /**
+       * Discarded on
+       * Format: date
+       */
+      readonly date_discarded: string | null;
+      /** Format: date-time */
+      readonly created_at: string | null;
+      /** Format: date-time */
+      readonly last_checkout: string | null;
+      /** Format: date-time */
+      readonly last_weighed: string | null;
+      /** Format: decimal */
+      readonly current_weight: string | null;
+      /** Format: double */
+      readonly percent_remaining: number | null;
+      readonly location: string | null;
+    };
     ContainerSlug: {
       slug: string;
     };
@@ -4010,7 +4044,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Container'][];
+          'application/json': components['schemas']['ContainerReport'][];
         };
       };
       400: {
