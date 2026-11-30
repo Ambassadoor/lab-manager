@@ -28,7 +28,7 @@ export const ReportInput = ({ operation, field, value, onChange }: reportInputPa
           variant="outlined"
           slotProps={{
             input: {
-              endAdornment: typeof value === 'number' && (
+              endAdornment: value !== undefined && value !== null && value !== '' && (
                 <InputAdornment position="end">
                   <IconButton onClick={handleClear} edge="end" size="small">
                     <Clear fontSize="small" />
