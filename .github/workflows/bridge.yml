@@ -21,7 +21,10 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.14.5"
+          # The newest 3.14 patch release, which the project allows (>=3.14.5).
+          # Not an exact pin: ubuntu-latest moves to new Ubuntu releases, and an
+          # older patch may have no build for them (3.14.5 has none for 26.04).
+          python-version: "3.14"
 
       - name: Install Poetry
         run: pipx install poetry
