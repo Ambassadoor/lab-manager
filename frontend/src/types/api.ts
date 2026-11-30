@@ -1086,6 +1086,40 @@ export interface components {
       name: string;
       readonly full_path: string;
     };
+    ContainerReport: {
+      readonly id: number | null;
+      readonly slug: string | null;
+      readonly label: string | null;
+      readonly name: string | null;
+      readonly manufacturer: string | null;
+      /**
+       * Container weight
+       * Format: decimal
+       */
+      readonly tare_weight: string | null;
+      /**
+       * Received on
+       * Format: date
+       */
+      readonly date_received: string | null;
+      readonly unit: string | null;
+      /**
+       * Discarded on
+       * Format: date
+       */
+      readonly date_discarded: string | null;
+      /** Format: date-time */
+      readonly created_at: string | null;
+      /** Format: date-time */
+      readonly last_checkout: string | null;
+      /** Format: date-time */
+      readonly last_weighed: string | null;
+      /** Format: decimal */
+      readonly current_weight: string | null;
+      /** Format: double */
+      readonly percent_remaining: number | null;
+      readonly location: string | null;
+    };
     ContainerSlug: {
       slug: string;
     };
@@ -1311,6 +1345,11 @@ export interface components {
     };
     /** @enum {unknown} */
     NullEnum: null;
+    Operations: {
+      key: string;
+      label: string;
+      value_kind: components['schemas']['ValueKindEnum'];
+    };
     PatchedChemicalStorageCategories: {
       readonly id?: number;
       shorthand?: string;
@@ -1465,7 +1504,7 @@ export interface components {
     QueryCondition: {
       field: string;
       op: string;
-      value?: unknown;
+      value?: (string | number | boolean | string[]) | null;
     };
     QueryRequest: {
       conditions: components['schemas']['QueryCondition'][];
@@ -1477,8 +1516,8 @@ export interface components {
     RegistryResponse: {
       key: string;
       label: string;
-      type: string;
-      operations: string[];
+      type: components['schemas']['TypeEnum'];
+      operations: components['schemas']['Operations'][];
       choices: components['schemas']['RegistryChoices'][];
     };
     /**
@@ -1541,6 +1580,16 @@ export interface components {
     SuccessMessage: {
       detail: string;
     };
+    /**
+     * @description * `text` - text
+     *     * `number` - number
+     *     * `date` - date
+     *     * `choice` - choice
+     *     * `boolean` - boolean
+     *     * `location` - location
+     * @enum {string}
+     */
+    TypeEnum: 'text' | 'number' | 'date' | 'choice' | 'boolean' | 'location';
     User: {
       readonly id: number;
       /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
@@ -1575,6 +1624,26 @@ export interface components {
     UserLookupError: {
       detail: string;
     };
+    /**
+     * @description * `text` - text
+     *     * `number` - number
+     *     * `date` - date
+     *     * `choice` - choice
+     *     * `choices` - choices
+     *     * `none` - none
+     *     * `boolean` - boolean
+     *     * `location` - location
+     * @enum {string}
+     */
+    ValueKindEnum:
+      | 'text'
+      | 'number'
+      | 'date'
+      | 'choice'
+      | 'choices'
+      | 'none'
+      | 'boolean'
+      | 'location';
     WeighIn: {
       /** Format: decimal */
       weight: string;
@@ -3975,7 +4044,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Container'][];
+          'application/json': components['schemas']['ContainerReport'][];
         };
       };
       400: {

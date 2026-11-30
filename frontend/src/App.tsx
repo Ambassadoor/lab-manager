@@ -32,6 +32,7 @@ import { NotFound, StatusPage } from './components/shared/NotFound';
 import { SdsSearch } from './components/sds/SdsSearch';
 import { SdsViewer } from './components/sds/SdsViewer';
 import { useFeedback } from './components/feedback/FeedbackContext';
+import { Reports } from './components/reports/Reports';
 
 // Component to show when an error is thrown. In practice this only ever
 // sees plain unexpected exceptions today — this app has no React Router
@@ -185,6 +186,11 @@ export default function App() {
                     ],
                   },
                 ],
+              },
+              {
+                path: 'reports',
+                element: <RequireRole role="stockroom" />,
+                children: [{ index: true, element: <Reports /> }],
               },
             ],
             // Catches unsupported routes

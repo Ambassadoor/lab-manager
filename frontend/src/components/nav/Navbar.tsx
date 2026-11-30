@@ -133,9 +133,18 @@ export const Navbar = (): JSX.Element | null => {
   if (loading) return null;
 
   return (
-    <Paper sx={{ height: '100dvh', width: '100%', overflow: 'auto' }} square>
+    <Paper
+      sx={{
+        height: '100dvh',
+        width: '100%',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+      square
+    >
       <TestSiteBanner />
-      <Box sx={{ flexGrow: 1, marginBottom: { xs: 2, sm: 5 } }}>
+      <Box sx={{ flexGrow: 1, marginBottom: { xs: 2, sm: 5 }, flex: 0 }}>
         <AppBar position="static">
           <Toolbar>
             {/* Not gated by `user` — the mobile drawer now also carries the
@@ -239,6 +248,15 @@ export const Navbar = (): JSX.Element | null => {
                             )}
                           </Popper>
                         </Box>
+                        <Button
+                          component={NavLink}
+                          to="/reports/"
+                          color="inherit"
+                          sx={navLinkSx}
+                          end
+                        >
+                          Reports
+                        </Button>
                       </>
                     )}
                     <Button
@@ -398,6 +416,15 @@ export const Navbar = (): JSX.Element | null => {
                       </ListItemButton>
                     ))}
                     <Divider />
+                    <ListItemButton
+                      component={NavLink}
+                      to="/reports/"
+                      end
+                      sx={navLinkSx}
+                      onClick={closeMobileMenu}
+                    >
+                      <ListItemText primary="Reports" />
+                    </ListItemButton>
                   </>
                 )}
                 <ListItemButton
@@ -467,7 +494,19 @@ export const Navbar = (): JSX.Element | null => {
           </List>
         </Box>
       </Drawer>
-      <Outlet />
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          overflow: 'auto',
+          width: '100dvw',
+          pl: 0,
+          ml: 0,
+        }}
+      >
+        <Outlet />
+      </Box>
     </Paper>
   );
 };
