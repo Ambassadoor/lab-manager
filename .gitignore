@@ -36,3 +36,6 @@ data.json
 
 # --- Claude Code local settings (tool-approval bookkeeping, not shared config) ---
 .claude/settings.json
+
+# --- Under Development ---
+/frontend/src/components/development

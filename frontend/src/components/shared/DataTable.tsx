@@ -1,4 +1,5 @@
-import { Alert, Box, Typography, useTheme } from '@mui/material';
+import { Alert, Box, IconButton, Typography, useTheme } from '@mui/material';
+import { OpenInNew } from '@mui/icons-material';
 import { getOverlayAlpha, useColorScheme } from '@mui/material/styles';
 import {
   createPart,
@@ -7,13 +8,17 @@ import {
   type CellDoubleClickedEvent,
   type CellValueChangedEvent,
   type ColDef,
+  type DisplayedColumnsChangedEvent,
   type FirstDataRenderedEvent,
+  type GridSizeChangedEvent,
   type GetRowIdParams,
+  type GridApi,
+  type ICellRendererParams,
   type RowClickedEvent,
   type RowSelectionOptions,
 } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsPhone } from './useIsPhone';
 
 const NoRowsOverlay = () => <Typography color="text.secondary">No rows to display</Typography>;
@@ -25,6 +30,23 @@ const ErrorOverlay = ({ errorMessage }: ErrorOverlayProps) => (
     {errorMessage ?? 'There was an error loading the table.'}
   </Alert>
 );
+
+type OpenRowButtonProps<TData> = ICellRendererParams<TData> & {
+  onOpen: (data: TData, event: React.MouseEvent) => void;
+};
+
+const OpenRowButton = <TData,>({ data, onOpen }: OpenRowButtonProps<TData>) =>
+  data ? (
+    <IconButton size="small" aria-label="Open details" onClick={(e) => onOpen(data, e)}>
+      <OpenInNew fontSize="small" />
+    </IconButton>
+  ) : null;
+
+const OPEN_COLUMN_ID = '__open';
+
+// Sums the visible columns' widths, so the wrapper can shrink to match.
+const visibleColumnsWidth = <TData,>(api: GridApi<TData>) =>
+  api.getColumnState().reduce((sum, col) => sum + (col.hide ? 0 : (col.width ?? 0)), 0);
 
 // themeMaterial's own styleMaterial part hardcodes the editing cell's
 // height to `row-height + spacing * 3` and its padding to `spacing`, in raw
@@ -50,9 +72,12 @@ export type DataTableProps<TData> = {
   onRowClicked?: (e: RowClickedEvent<TData>) => void;
   onCellDoubleClicked?: (e: CellDoubleClickedEvent<TData>) => void;
   onCellValueChanged?: (e: CellValueChangedEvent<TData>) => void;
-  // Opens a row: a double-click, or on a phone a single tap (a double tap
-  // zooms the page there).
-  onRowOpen?: (data: TData) => void;
+  // Opens a row: a double-click, or on a phone the button in a column pinned
+  // to the right (a tapped row would also open when a tap only meant to stop
+  // a scroll, and a double tap zooms the page there).
+  // `event` is the click or double-click that opened it, when there is one
+  // (e.g. to grow a dialog from where the user clicked).
+  onRowOpen?: (data: TData, event?: React.MouseEvent | MouseEvent) => void;
   // The columns (field or colId) to keep on a phone; the rest are hidden,
   // and the kept ones stretch to the screen's width. All are shown if unset.
   phoneColumns?: string[];
@@ -107,17 +132,73 @@ export function DataTable<TData>({
   const [contentWidth, setContentWidth] = useState<number>();
   const isPhone = useIsPhone();
   const phoneLayout = isPhone && !!phoneColumns;
+  const showOpenColumn = isPhone && !!onRowOpen;
+  const stretchColumns = fillWidth || phoneLayout;
+  const gridRef = useRef<AgGridReact<TData>>(null);
 
-  const shownColumns = useMemo(
-    () =>
-      phoneLayout
-        ? columnDefs.map((col) => ({
-            ...col,
-            hide: !phoneColumns.includes(col.colId ?? col.field ?? ''),
-          }))
-        : columnDefs,
-    [phoneLayout, phoneColumns, columnDefs]
+  // Read through a ref so the open column's defs don't change every time a
+  // page passes a new inline onRowOpen.
+  const onRowOpenRef = useRef(onRowOpen);
+  useEffect(() => {
+    onRowOpenRef.current = onRowOpen;
+  }, [onRowOpen]);
+  const openRow = useCallback(
+    (data: TData, event: React.MouseEvent) => onRowOpenRef.current?.(data, event),
+    []
   );
+
+  const shownColumns = useMemo(() => {
+    // `hide` is set on every column in both layouts: ag-grid keeps a column's
+    // old state for any attribute a new def leaves out, so columns hidden
+    // for a phone would otherwise stay hidden after widening the window.
+    const columns: ColDef<TData>[] = columnDefs.map((col) => ({
+      ...col,
+      hide: phoneLayout
+        ? col.hide || !phoneColumns.includes(col.colId ?? col.field ?? '')
+        : (col.hide ?? false),
+    }));
+    if (showOpenColumn) {
+      columns.push({
+        colId: OPEN_COLUMN_ID,
+        headerName: '',
+        pinned: 'right',
+        width: 48,
+        suppressSizeToFit: true,
+        suppressAutoSize: true,
+        sortable: false,
+        resizable: false,
+        suppressMovable: true,
+        suppressHeaderMenuButton: true,
+        cellStyle: { padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+        cellRenderer: OpenRowButton,
+        cellRendererParams: { onOpen: openRow },
+      });
+    }
+    return columns;
+  }, [phoneLayout, phoneColumns, columnDefs, showOpenColumn, openRow]);
+
+  // autoSizeStrategy only applies when the grid is created, so moving to a
+  // layout that sizes columns to their content re-sizes them (and
+  // re-measures the wrapper) here. ag-grid-react applies the new columnDefs
+  // in its own effect, which runs before this parent one. Stretched columns
+  // are fitted by fitStretchedColumns below instead.
+  useEffect(() => {
+    const api = gridRef.current?.api;
+    if (!api || api.isDestroyed() || stretchColumns) return;
+    api.autoSizeAllColumns();
+    setContentWidth(visibleColumnsWidth(api));
+  }, [isPhone, stretchColumns]);
+
+  // Stretched columns are fitted again whenever the grid's width or its set
+  // of visible columns changes: a different phoneColumns (a new report's
+  // filters) changes the columns without changing the width, and ag-grid
+  // learns a new width from a ResizeObserver a frame after React lays the
+  // page out, too late for an effect.
+  const fitStretchedColumns = (
+    e: GridSizeChangedEvent<TData> | DisplayedColumnsChangedEvent<TData>
+  ) => {
+    if (stretchColumns) e.api.sizeColumnsToFit();
+  };
 
   // fitCellContents sizes each column to its own content, but the grid's
   // wrapper div still stretches to fill its flex/grid parent by default —
@@ -125,10 +206,7 @@ export function DataTable<TData>({
   // the wrapper (and its shadow) can shrink to match instead of leaving a
   // blank stretch of grid past the last column.
   const onFirstDataRendered = (params: FirstDataRenderedEvent<TData>) => {
-    const totalWidth = params.api
-      .getColumnState()
-      .reduce((sum, col) => sum + (col.hide ? 0 : (col.width ?? 0)), 0);
-    setContentWidth(totalWidth);
+    setContentWidth(visibleColumnsWidth(params.api));
   };
 
   // MUI's dark-mode Paper elevation shading is `linear-gradient(c, c)` — the
@@ -160,6 +238,8 @@ export function DataTable<TData>({
       fontFamily: theme.typography.fontFamily,
       fontSize: theme.typography.body2.fontSize,
       backgroundColor: elevatedBackground,
+      rowHeight: isPhone ? 48 : undefined,
+      headerHeight: isPhone ? 48 : undefined,
       // Material's own themeMaterialParams() hard-codes inputHeight to
       // max(iconSize, fontSize) + spacing * 3, taller than rowHeight's own
       // formula (spacing * 3.75 * rowVerticalPaddingScale, but against
@@ -184,9 +264,19 @@ export function DataTable<TData>({
       }}
     >
       <AgGridReact<TData>
+        ref={gridRef}
         theme={myTheme}
         rowData={rowData}
         columnDefs={shownColumns}
+        defaultColDef={
+          isPhone
+            ? {
+                suppressMovable: true,
+                resizable: false,
+                suppressHeaderMenuButton: true,
+              }
+            : undefined
+        }
         getRowId={getRowId}
         // Checkboxes and tap-to-edit would fight tap-to-open on a phone
         rowSelection={isPhone ? undefined : rowSelection}
@@ -195,23 +285,27 @@ export function DataTable<TData>({
         // the user clicks entirely outside the grid, instead of committing.
         stopEditingWhenCellsLoseFocus
         loading={isLoading}
-        pagination
+        pagination={isPhone ? false : true}
         paginationPageSize={pageSize}
         paginationPageSizeSelector={pageSizeOptions}
-        autoSizeStrategy={
-          fillWidth || phoneLayout ? { type: 'fitGridWidth' } : { type: 'fitCellContents' }
-        }
+        autoSizeStrategy={stretchColumns ? { type: 'fitGridWidth' } : { type: 'fitCellContents' }}
         onFirstDataRendered={onFirstDataRendered}
+        onGridSizeChanged={fitStretchedColumns}
+        onDisplayedColumnsChanged={fitStretchedColumns}
         noRowsOverlayComponent={NoRowsOverlay}
         activeOverlay={isError ? ErrorOverlay : undefined}
         activeOverlayParams={isError ? ({ errorMessage } satisfies ErrorOverlayProps) : undefined}
         onRowClicked={(e) => {
+          // The open button's click reaches the row too, and ag-grid's row
+          // listener runs before React's, so the button can't stop it.
+          const target = e.event?.target;
+          if (target instanceof Element && target.closest(`[col-id="${OPEN_COLUMN_ID}"]`)) return;
           onRowClicked?.(e);
-          if (isPhone && e.data) onRowOpen?.(e.data);
         }}
         onCellDoubleClicked={(e) => {
           onCellDoubleClicked?.(e);
-          if (!isPhone && e.data) onRowOpen?.(e.data);
+          if (!isPhone && e.data)
+            onRowOpen?.(e.data, e.event instanceof MouseEvent ? e.event : undefined);
         }}
         onCellValueChanged={onCellValueChanged}
       />

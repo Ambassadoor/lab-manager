@@ -64,6 +64,9 @@ class Field:
         return [op for op in operations.values() if op.name in allowed_operations.get(self.type)]
 
 
+# The creation order of the fields currently dictates the order of the table columns
+# Either create them in the desired order or add a order property later
+
 container_name = Field(
     key="name",
     label="Name",
@@ -89,6 +92,15 @@ container_tare_weight = Field(
     empty_when={"__isnull": True, "__lte": 0},
 )
 
+container_unit = Field(
+    key="unit",
+    label="Unit",
+    nullable=True,
+    path="quantity_unit",
+    type=FieldTypes.CHOICE,
+    choices=Container.QUANTITY_UNIT_CHOICES,
+)
+
 # Null = received before inventory tracking began
 container_date_received = Field(
     key="date_received",
@@ -100,15 +112,6 @@ container_date_received = Field(
         "older_than_days": {"rules": {"__lt": None, "__isnull": True}, "operator": "or"},
         "before": {"rules": {"__lt": None, "__isnull": True}, "operator": "or"},
     },
-)
-
-container_unit = Field(
-    key="unit",
-    label="Unit",
-    nullable=True,
-    path="quantity_unit",
-    type=FieldTypes.CHOICE,
-    choices=Container.QUANTITY_UNIT_CHOICES,
 )
 
 container_date_discarded = Field(

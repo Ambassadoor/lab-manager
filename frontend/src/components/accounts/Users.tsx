@@ -63,8 +63,8 @@ export const Users = () => {
           isError={isError}
           errorMessage={error instanceof Error ? error.message : undefined}
           phoneColumns={PHONE_COLUMNS}
-          onRowClicked={(e) => {
-            navigate(`${e.data?.id}`, { state: e.data });
+          onRowOpen={(row) => {
+            navigate(`${row.id}`, { state: row });
           }}
         />
       </Box>

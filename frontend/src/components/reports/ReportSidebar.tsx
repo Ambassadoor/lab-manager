@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { RegistryResponse, QueryCondition } from '../../types';
-import { Button, Divider, Stack } from '@mui/material';
+import { Button, ButtonGroup, Divider, Stack } from '@mui/material';
 import { FilterBox } from './FilterBox';
 
 type ReportSidebarProps = {
@@ -30,14 +30,27 @@ export const ReportSidebar = memo(
           justifyContent: 'center',
         }}
       >
-        <Button
+        <ButtonGroup
+          fullWidth
+          size="medium"
           variant="contained"
-          sx={{ margin: 1 }}
-          disabled={isFetching}
-          onClick={() => onSubmit()}
+          sx={{ borderRadius: 0 }}
+          disableElevation
         >
-          Generate Report
-        </Button>
+          <Button disabled={isFetching} onClick={() => onSubmit()} sx={{ borderRadius: 0 }}>
+            Generate Report
+          </Button>
+          <Button
+            disabled={draftConditions.length === 0}
+            onClick={() => {
+              setDraftConditions([]);
+              setFocused(null);
+            }}
+            sx={{ borderRadius: 0 }}
+          >
+            Clear All
+          </Button>
+        </ButtonGroup>
         <Divider />
         {fields.map((field) => (
           <FilterBox

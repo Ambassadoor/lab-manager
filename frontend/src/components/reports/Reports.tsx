@@ -1,9 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { reportKeys, reportQueryKeys } from '../../api/queryKeys';
 import { getFields, runReport } from '../../api/reports';
-import { Alert, Box, Button, Container } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Grow,
+  List,
+  ListItem,
+} from '@mui/material';
 import { PageHeader } from '../shared/PageHeader';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ContainerReport, QueryCondition } from '../../types';
 import { useSearchParams } from 'react-router-dom';
 import { definitionToParam, paramToDefinition, URLParamError } from './reportUrl';
@@ -13,6 +25,9 @@ import type { ColDef } from 'ag-grid-community';
 
 export const Reports = () => {
   const [searchparams, setSearchParams] = useSearchParams();
+  const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState<ContainerReport | null>(null);
+  const [click, setClick] = useState<{ x: number; y: number } | undefined>();
 
   const {
     data: fields,
@@ -113,15 +128,62 @@ export const Reports = () => {
               height="stretch"
               align="start"
               rowData={report}
+              phoneColumns={computedConditions.conditions.map((c) => c.field)}
               columnDefs={fields.map<ColDef>((f) => {
-                return { field: f.key, headerName: f.label };
+                return {
+                  field: f.key,
+                  headerName: f.label,
+                  cellStyle: { display: 'flex', alignItems: 'center' },
+                };
               })}
               pageSize={50}
               isLoading={reportIsPending && reportFetchStatus !== 'idle'}
               isError={reportIsError}
               errorMessage={reportError instanceof Error ? reportError.message : undefined}
+              onRowOpen={(data, event) => {
+                if (event) {
+                  const x = event.clientX;
+                  const y = event.clientY;
+                  setClick({ x, y });
+                }
+                setFocused(data);
+                setOpen(true);
+              }}
             />
           </Box>
+          {focused && (
+            <Dialog
+              open={open}
+              onClose={() => setOpen(false)}
+              slots={{ transition: Grow }}
+              slotProps={{
+                transition: click
+                  ? {
+                      onEnter: (node) => {
+                        node.style.transformOrigin = `${click?.x - node.offsetLeft}px ${click?.y - node.offsetTop}px`;
+                      },
+                    }
+                  : undefined,
+              }}
+            >
+              <DialogTitle>Summary</DialogTitle>
+              <DialogContent>
+                <List>
+                  {fields.map((f) => {
+                    const value = focused[f.key as keyof ContainerReport] ?? '';
+                    return (
+                      <ListItem key={f.key} sx={{ color: value === '' ? 'gray' : 'inherit' }}>
+                        {f.label}: {value}
+                      </ListItem>
+                    );
+                  })}
+                </List>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setOpen(false)}>Close</Button>
+              </DialogActions>
+            </Dialog>
+          )}
         </Box>
       )}
     </Container>
