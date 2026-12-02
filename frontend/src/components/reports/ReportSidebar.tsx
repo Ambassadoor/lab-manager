@@ -1,50 +1,68 @@
-import { useState } from 'react';
+import { memo } from 'react';
 import type { RegistryResponse, QueryCondition } from '../../types';
-import { Button, Divider, Stack } from '@mui/material';
+import { Button, ButtonGroup, Divider, Stack } from '@mui/material';
 import { FilterBox } from './FilterBox';
 
 type ReportSidebarProps = {
   fields: RegistryResponse;
-  initialConditions: QueryCondition[];
-  onSubmit: (conditions: QueryCondition[]) => void;
+  draftConditions: QueryCondition[];
+  setDraftConditions: React.Dispatch<React.SetStateAction<QueryCondition[]>>;
+  onSubmit: () => void;
   isFetching: boolean;
+  focused: string | null;
+  setFocused: React.Dispatch<React.SetStateAction<string | null>>;
 };
-// Holds the draft conditions. It mounts only once the fields have loaded, so
-// useState's initial value already has the conditions parsed from the URL.
-export const ReportSidebar = ({
-  fields,
-  initialConditions,
-  onSubmit,
-  isFetching,
-}: ReportSidebarProps) => {
-  // A copy, so edits to the draft can't reach computedConditions (the query key).
-  const [conditions, setConditions] = useState<QueryCondition[]>(() => [...initialConditions]);
-
-  return (
-    <Stack
-      sx={{
-        flexWrap: 'no-wrap',
-        alignContent: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Button
-        variant="contained"
-        sx={{ margin: 1 }}
-        disabled={isFetching}
-        onClick={() => onSubmit(conditions)}
+export const ReportSidebar = memo(
+  ({
+    fields,
+    draftConditions,
+    setDraftConditions,
+    onSubmit,
+    isFetching,
+    focused,
+    setFocused,
+  }: ReportSidebarProps) => {
+    return (
+      <Stack
+        sx={{
+          flexWrap: 'no-wrap',
+          alignContent: 'center',
+          justifyContent: 'center',
+        }}
       >
-        Generate Report
-      </Button>
-      <Divider />
-      {fields.map((field) => (
-        <FilterBox
-          key={field.key}
-          field={field}
-          condition={initialConditions.find((c) => c.field === field.key)}
-          setConditions={setConditions}
-        />
-      ))}
-    </Stack>
-  );
-};
+        <ButtonGroup
+          fullWidth
+          size="medium"
+          variant="contained"
+          sx={{ borderRadius: 0 }}
+          disableElevation
+        >
+          <Button disabled={isFetching} onClick={() => onSubmit()} sx={{ borderRadius: 0 }}>
+            Generate Report
+          </Button>
+          <Button
+            disabled={draftConditions.length === 0}
+            onClick={() => {
+              setDraftConditions([]);
+              setFocused(null);
+            }}
+            sx={{ borderRadius: 0 }}
+          >
+            Clear All
+          </Button>
+        </ButtonGroup>
+        <Divider />
+        {fields.map((field) => (
+          <FilterBox
+            key={field.key}
+            focused={focused}
+            setFocused={setFocused}
+            field={field}
+            condition={draftConditions.find((c) => c.field === field.key)}
+            setConditions={setDraftConditions}
+          />
+        ))}
+      </Stack>
+    );
+  }
+);

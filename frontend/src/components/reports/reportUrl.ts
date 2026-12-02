@@ -8,6 +8,26 @@ export class URLParamError extends Error {
   }
 }
 
+export const valueIsEmpty = (value: QueryCondition['value']) => {
+  if (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim() === '') ||
+    (Array.isArray(value) && value.length === 0)
+  )
+    return true;
+  return false;
+};
+
+export const isCompleteCondition = (
+  condition: QueryCondition | undefined,
+  operation: RegistryField['operations'][number] | undefined
+) => {
+  if (!condition || !operation) return false;
+  if (operation.value_kind !== 'none' && valueIsEmpty(condition.value)) return false;
+  return true;
+};
+
 export const convertParamToValue = (
   valueKind: RegistryField['operations'][number]['value_kind'],
   param: string

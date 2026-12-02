@@ -26,6 +26,9 @@ const theme = createTheme({
       },
     },
   },
+  components: {
+    MuiUseMediaQuery: { defaultProps: { noSsr: true } },
+  },
 });
 
 export const Theme = ({ children }: PropsWithChildren) => {

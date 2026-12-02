@@ -1,18 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
 import { reportKeys, reportQueryKeys } from '../../api/queryKeys';
 import { getFields, runReport } from '../../api/reports';
-import { Alert, Box, Button, Container, Drawer } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Grow,
+  List,
+  ListItem,
+} from '@mui/material';
 import { PageHeader } from '../shared/PageHeader';
-import { useMemo } from 'react';
-import type { QueryCondition, ContainerReport } from '../../types';
+import { useMemo, useState } from 'react';
+import type { ContainerReport, QueryCondition } from '../../types';
+import { useSearchParams } from 'react-router-dom';
+import { definitionToParam, paramToDefinition, URLParamError } from './reportUrl';
+import { ReportBody } from './ReportBody';
 import { DataTable } from '../shared/DataTable';
 import type { ColDef } from 'ag-grid-community';
-import { useSearchParams } from 'react-router-dom';
-import { ReportSidebar } from './ReportSidebar';
-import { definitionToParam, paramToDefinition, URLParamError } from './reportUrl';
 
 export const Reports = () => {
   const [searchparams, setSearchParams] = useSearchParams();
+  const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState<ContainerReport | null>(null);
+  const [click, setClick] = useState<{ x: number; y: number } | undefined>();
 
   const {
     data: fields,
@@ -46,6 +61,10 @@ export const Reports = () => {
     return { conditions: conditions.filter((pc) => pc !== undefined), errors: errors };
   }, [fields, searchparams]);
 
+  const handleSubmitQuery = (conditions: QueryCondition[]) => {
+    setSearchParams(definitionToParam(conditions));
+  };
+
   const {
     data: report,
     isFetching,
@@ -61,10 +80,6 @@ export const Reports = () => {
       computedConditions.conditions.length > 0 &&
       computedConditions.errors.length === 0,
   });
-
-  const handleSubmitQuery = (conditions: QueryCondition[]) => {
-    setSearchParams(definitionToParam(conditions));
-  };
 
   return (
     <Container
@@ -98,50 +113,77 @@ export const Reports = () => {
         <PageHeader title="Reports" subtitle="Generate and manage reports." />
       </Container>
       {!isPending && !isError && fields && (
-        <Box
-          sx={{
-            display: 'flex',
-            position: 'relative',
-            flex: 1,
-            minHeight: 0,
-          }}
-        >
-          <Drawer
-            variant="permanent"
-            anchor="left"
-            sx={{
-              width: 275,
-              flexShrink: 0,
-              '& .MuiDrawer-paper': {
-                position: 'relative', // Keeps the drawer in the flex document flow
-                bgcolor: 'transparent',
-              },
-            }}
-          >
-            {/* The key remounts the sidebar when the URL changes (Back/Forward),
+        <Box sx={{ display: 'flex', position: 'relative', flex: 1, minHeight: 0 }}>
+          {/* The key remounts the body when the URL changes (Back/Forward),
                 so its filters show the report on screen. */}
-            <ReportSidebar
-              key={searchparams.toString()}
-              fields={fields}
-              initialConditions={computedConditions.conditions}
-              onSubmit={handleSubmitQuery}
-              isFetching={isFetching}
-            />
-          </Drawer>
+          <ReportBody
+            key={searchparams.toString()}
+            fields={fields}
+            initialConditions={computedConditions.conditions}
+            onSubmit={handleSubmitQuery}
+            isFetching={isFetching}
+          />
           <Box sx={{ flex: 1, overflowY: 'hidden' }}>
             <DataTable<ContainerReport>
               height="stretch"
               align="start"
               rowData={report}
+              phoneColumns={computedConditions.conditions.map((c) => c.field)}
               columnDefs={fields.map<ColDef>((f) => {
-                return { field: f.key, headerName: f.label };
+                return {
+                  field: f.key,
+                  headerName: f.label,
+                  cellStyle: { display: 'flex', alignItems: 'center' },
+                };
               })}
               pageSize={50}
               isLoading={reportIsPending && reportFetchStatus !== 'idle'}
               isError={reportIsError}
               errorMessage={reportError instanceof Error ? reportError.message : undefined}
+              onRowOpen={(data, event) => {
+                if (event) {
+                  const x = event.clientX;
+                  const y = event.clientY;
+                  setClick({ x, y });
+                }
+                setFocused(data);
+                setOpen(true);
+              }}
             />
           </Box>
+          {focused && (
+            <Dialog
+              open={open}
+              onClose={() => setOpen(false)}
+              slots={{ transition: Grow }}
+              slotProps={{
+                transition: click
+                  ? {
+                      onEnter: (node) => {
+                        node.style.transformOrigin = `${click?.x - node.offsetLeft}px ${click?.y - node.offsetTop}px`;
+                      },
+                    }
+                  : undefined,
+              }}
+            >
+              <DialogTitle>Summary</DialogTitle>
+              <DialogContent>
+                <List>
+                  {fields.map((f) => {
+                    const value = focused[f.key as keyof ContainerReport] ?? '';
+                    return (
+                      <ListItem key={f.key} sx={{ color: value === '' ? 'gray' : 'inherit' }}>
+                        {f.label}: {value}
+                      </ListItem>
+                    );
+                  })}
+                </List>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setOpen(false)}>Close</Button>
+              </DialogActions>
+            </Dialog>
+          )}
         </Box>
       )}
     </Container>
