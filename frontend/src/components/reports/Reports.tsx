@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { reportKeys, reportQueryKeys } from '../../api/queryKeys';
 import { getFields, runReport } from '../../api/reports';
-import { Alert, Box, Button, Container, Drawer } from '@mui/material';
+import { Alert, Box, Button, Container } from '@mui/material';
 import { PageHeader } from '../shared/PageHeader';
 import { useMemo } from 'react';
-import type { QueryCondition, ContainerReport } from '../../types';
+import type { ContainerReport, QueryCondition } from '../../types';
+import { useSearchParams } from 'react-router-dom';
+import { definitionToParam, paramToDefinition, URLParamError } from './reportUrl';
+import { ReportBody } from './ReportBody';
 import { DataTable } from '../shared/DataTable';
 import type { ColDef } from 'ag-grid-community';
-import { useSearchParams } from 'react-router-dom';
-import { ReportSidebar } from './ReportSidebar';
-import { definitionToParam, paramToDefinition, URLParamError } from './reportUrl';
 
 export const Reports = () => {
   const [searchparams, setSearchParams] = useSearchParams();
@@ -46,6 +46,10 @@ export const Reports = () => {
     return { conditions: conditions.filter((pc) => pc !== undefined), errors: errors };
   }, [fields, searchparams]);
 
+  const handleSubmitQuery = (conditions: QueryCondition[]) => {
+    setSearchParams(definitionToParam(conditions));
+  };
+
   const {
     data: report,
     isFetching,
@@ -61,10 +65,6 @@ export const Reports = () => {
       computedConditions.conditions.length > 0 &&
       computedConditions.errors.length === 0,
   });
-
-  const handleSubmitQuery = (conditions: QueryCondition[]) => {
-    setSearchParams(definitionToParam(conditions));
-  };
 
   return (
     <Container
@@ -98,36 +98,16 @@ export const Reports = () => {
         <PageHeader title="Reports" subtitle="Generate and manage reports." />
       </Container>
       {!isPending && !isError && fields && (
-        <Box
-          sx={{
-            display: 'flex',
-            position: 'relative',
-            flex: 1,
-            minHeight: 0,
-          }}
-        >
-          <Drawer
-            variant="permanent"
-            anchor="left"
-            sx={{
-              width: 275,
-              flexShrink: 0,
-              '& .MuiDrawer-paper': {
-                position: 'relative', // Keeps the drawer in the flex document flow
-                bgcolor: 'transparent',
-              },
-            }}
-          >
-            {/* The key remounts the sidebar when the URL changes (Back/Forward),
+        <Box sx={{ display: 'flex', position: 'relative', flex: 1, minHeight: 0 }}>
+          {/* The key remounts the body when the URL changes (Back/Forward),
                 so its filters show the report on screen. */}
-            <ReportSidebar
-              key={searchparams.toString()}
-              fields={fields}
-              initialConditions={computedConditions.conditions}
-              onSubmit={handleSubmitQuery}
-              isFetching={isFetching}
-            />
-          </Drawer>
+          <ReportBody
+            key={searchparams.toString()}
+            fields={fields}
+            initialConditions={computedConditions.conditions}
+            onSubmit={handleSubmitQuery}
+            isFetching={isFetching}
+          />
           <Box sx={{ flex: 1, overflowY: 'hidden' }}>
             <DataTable<ContainerReport>
               height="stretch"

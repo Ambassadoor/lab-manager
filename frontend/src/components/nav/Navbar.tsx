@@ -23,7 +23,6 @@ import {
   Toolbar,
   Tooltip,
   Typography,
-  useMediaQuery,
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -46,6 +45,7 @@ import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router-
 import { hasRoleAtLeast } from '../shared/roles';
 import { useNavigationBreadcrumbs } from '../../diagnostics';
 import { useFeedback } from '../feedback/FeedbackContext';
+import { useIsPhone } from '../shared/useIsPhone';
 
 // Shared by every top-level nav link, desktop and mobile — was copy-pasted
 // four times before (once per Button); the theme-callback form here means
@@ -74,6 +74,7 @@ export const Navbar = (): JSX.Element | null => {
   const { openBugReport, openFeedback } = useFeedback();
   const darkMode = useDarkModeSwitch();
   const [userMenuEl, setUserMenuEl] = useState<null | HTMLElement>(null);
+  const isPhone = useIsPhone();
   const userMenuOpen = Boolean(userMenuEl);
   const handleUserMenuClick = (event: React.MouseEvent<HTMLElement>) => {
     setUserMenuEl(event.currentTarget);
@@ -108,7 +109,6 @@ export const Navbar = (): JSX.Element | null => {
   const [linksFit, setLinksFit] = useState(true);
   // A phone always gets the drawer: it also holds the help menu and dark
   // mode switch, which the bar has no room for there.
-  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
   const showDrawer = !linksFit || isPhone;
   useLayoutEffect(() => {
     const area = linksAreaRef.current;
