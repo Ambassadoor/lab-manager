@@ -264,7 +264,7 @@ export const ContainerForm = () => {
     const chosenMixture = cas?.mixtures.find((mix) => mix.id === Number(formValues.mixture_id));
     setValue('mixture_name', chosenMixture?.name || '');
     setValue('mixture_molecular_weight', chosenMixture?.molecular_weight || '');
-    setValue('mixture_storage_category', chosenMixture?.storage_category.id || '');
+    setValue('mixture_storage_category', chosenMixture?.storage_category?.id || '');
   }, [formValues.mixture_id, setValue, cas]);
 
   // The real chemical id to scope "attach an existing SDS" suggestions by —
