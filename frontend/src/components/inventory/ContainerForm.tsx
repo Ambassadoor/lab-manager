@@ -120,13 +120,13 @@ export const ContainerForm = () => {
   const getContainerCachedValues = () => {
     const cached = sessionStorage.getItem('draft:container_form_cache');
     if (cached) {
-    try {
-      const parsed = JSON.parse(cached)
-      return {...defaultValues, ...parsed}
-    } catch {
-      sessionStorage.removeItem('draft:container_form_cache')
-      return defaultValues
-    }
+      try {
+        const parsed = JSON.parse(cached);
+        return { ...defaultValues, ...parsed };
+      } catch {
+        sessionStorage.removeItem('draft:container_form_cache');
+        return defaultValues;
+      }
     }
     return defaultValues;
   };

@@ -37,11 +37,15 @@ export function StatusPage({ icon, title, message, onRetry, onReport }: StatusPa
           Go Home
         </Button>
         {onRetry && (
-          <Button variant="outlined" onClick={() => {
-            const drafts = Object.keys(sessionStorage).filter(key => key.startsWith('draft:'))
-            drafts.forEach(key => sessionStorage.removeItem(key))
-            onRetry()
-            }} startIcon={<Refresh />}>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              const drafts = Object.keys(sessionStorage).filter((key) => key.startsWith('draft:'));
+              drafts.forEach((key) => sessionStorage.removeItem(key));
+              onRetry();
+            }}
+            startIcon={<Refresh />}
+          >
             Try Again
           </Button>
         )}

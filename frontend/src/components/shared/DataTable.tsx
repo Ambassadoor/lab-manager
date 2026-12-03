@@ -1,6 +1,6 @@
 import { Alert, Box, IconButton, Typography, useTheme } from '@mui/material';
 import { OpenInNew } from '@mui/icons-material';
-import { getOverlayAlpha, useColorScheme } from '@mui/material/styles';
+import { getOverlayAlpha } from '@mui/material/styles';
 import {
   createPart,
   inputStyleBordered,
@@ -128,7 +128,6 @@ export function DataTable<TData>({
   flat = false,
 }: DataTableProps<TData>) {
   const theme = useTheme();
-  const { mode } = useColorScheme();
   const [contentWidth, setContentWidth] = useState<number>();
   const isPhone = useIsPhone();
   const phoneLayout = isPhone && !!phoneColumns;
@@ -215,8 +214,10 @@ export function DataTable<TData>({
   // approximated) via CSS color-mix, using MUI's own alpha formula rather
   // than a hand-picked RGB literal. Light mode has no elevation shading at
   // all — Paper's background stays flat regardless of elevation.
+  // palette.mode, not useColorScheme's mode, which is 'system' until the
+  // user picks one.
   const elevatedBackground =
-    mode === 'dark'
+    theme.palette.mode === 'dark'
       ? `color-mix(in srgb, #fff ${getOverlayAlpha(elevation) * 100}%, ${theme.palette.background.paper})`
       : theme.palette.background.paper;
 
