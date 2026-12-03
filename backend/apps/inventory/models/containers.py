@@ -115,6 +115,7 @@ class Container(TimeStampedModel):
         blank=True,
     )
     expiration_date = models.DateField("expires on", null=True, blank=True)
+    # The mass of the container when it was added to the database
     initial_weight = models.DecimalField(
         "initial weight", max_digits=8, decimal_places=4, null=True, blank=True
     )
