@@ -159,12 +159,6 @@ class Container(TimeStampedModel):
         return None
 
     @property
-    def container_weight(self) -> Decimal | None:
-        if self.initial_weight is None or self.initial_content_mass is None:
-            return None
-        return self.initial_weight - self.initial_content_mass
-
-    @property
     def has_estimated_usage(self) -> bool:
         # A container's tare weight is the weight of the empty container —
         # physically always > 0. Treating a non-positive value the same as
