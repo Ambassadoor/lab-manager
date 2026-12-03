@@ -1,5 +1,5 @@
 import { createTheme, ThemeProvider } from '@mui/material';
-import { type PropsWithChildren } from 'react';
+import { useEffect, type PropsWithChildren } from 'react';
 
 //Theme to support light/dark mode
 const theme = createTheme({
@@ -32,5 +32,11 @@ const theme = createTheme({
 });
 
 export const Theme = ({ children }: PropsWithChildren) => {
+  // index.html's pre-load colours have done their job once MUI's styles are
+  // in; left on, they'd override the mode after the user toggles it.
+  useEffect(() => {
+    delete document.documentElement.dataset.bootMode;
+  }, []);
+
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 };

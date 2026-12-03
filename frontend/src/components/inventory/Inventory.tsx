@@ -266,6 +266,7 @@ export const Inventory = () => {
       field: 'latest_sds',
       headerName: 'SDS',
       cellRenderer: SdsCellRenderer,
+      valueFormatter: (params) => params.value?.latest_sds?.file_name,
       sortable: false,
       filter: false,
       maxWidth: 140,

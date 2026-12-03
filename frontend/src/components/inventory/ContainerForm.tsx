@@ -118,8 +118,17 @@ export const ContainerForm = () => {
 
   //Retrieve cached values from sessionStorage
   const getContainerCachedValues = () => {
-    const cached = sessionStorage.getItem('container_form_cache');
-    return cached ? JSON.parse(cached) : defaultValues;
+    const cached = sessionStorage.getItem('draft:container_form_cache');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        return { ...defaultValues, ...parsed };
+      } catch {
+        sessionStorage.removeItem('draft:container_form_cache');
+        return defaultValues;
+      }
+    }
+    return defaultValues;
   };
 
   //Set up rhf form
@@ -155,7 +164,7 @@ export const ContainerForm = () => {
 
   //Store field values in session storage for form memory on reloads
   useEffect(() => {
-    sessionStorage.setItem('container_form_cache', JSON.stringify(formValues));
+    sessionStorage.setItem('draft:container_form_cache', JSON.stringify(formValues));
   }, [formValues]);
 
   const casRef = useRef(cas);
@@ -264,7 +273,7 @@ export const ContainerForm = () => {
     const chosenMixture = cas?.mixtures.find((mix) => mix.id === Number(formValues.mixture_id));
     setValue('mixture_name', chosenMixture?.name || '');
     setValue('mixture_molecular_weight', chosenMixture?.molecular_weight || '');
-    setValue('mixture_storage_category', chosenMixture?.storage_category.id || '');
+    setValue('mixture_storage_category', chosenMixture?.storage_category?.id || '');
   }, [formValues.mixture_id, setValue, cas]);
 
   // The real chemical id to scope "attach an existing SDS" suggestions by —
@@ -311,7 +320,7 @@ export const ContainerForm = () => {
       setSubmitError(applyApiErrors(e, data, setError));
       return;
     }
-    sessionStorage.removeItem('container_form_cache');
+    sessionStorage.removeItem('draft:container_form_cache');
     queryClient.invalidateQueries({ queryKey: containerKeys.list() });
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
 
@@ -621,7 +630,7 @@ export const ContainerForm = () => {
                 <Button
                   variant="outlined"
                   onClick={() => {
-                    sessionStorage.removeItem('container_form_cache');
+                    sessionStorage.removeItem('draft:container_form_cache');
                     reset();
                     setPendingSds(null);
                     setPendingSdsLabel('');

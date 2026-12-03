@@ -115,6 +115,7 @@ class Container(TimeStampedModel):
         blank=True,
     )
     expiration_date = models.DateField("expires on", null=True, blank=True)
+    # The mass of the container when it was added to the database
     initial_weight = models.DecimalField(
         "initial weight", max_digits=8, decimal_places=4, null=True, blank=True
     )
@@ -157,12 +158,6 @@ class Container(TimeStampedModel):
         if self.quantity_unit in ML_PER_UNIT and self.density is not None:
             return quantity * ML_PER_UNIT[self.quantity_unit] * self.density
         return None
-
-    @property
-    def container_weight(self) -> Decimal | None:
-        if self.initial_weight is None or self.initial_content_mass is None:
-            return None
-        return self.initial_weight - self.initial_content_mass
 
     @property
     def has_estimated_usage(self) -> bool:

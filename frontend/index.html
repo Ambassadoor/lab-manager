@@ -5,6 +5,39 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lab Manager</title>
+    <!--
+      Paints the first frame in the user's colours, before the app's JavaScript
+      loads (otherwise a dark-mode reload flashes white). MUI keeps the choice
+      in localStorage 'mui-mode' ('light', 'dark' or 'system'); with none, or
+      'system', the media query follows the OS. The colours are MUI's
+      background.default for each scheme. Theme.tsx removes data-boot-mode once
+      the app is up, so it can't outlast a later toggle.
+    -->
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var mode = localStorage.getItem('mui-mode');
+        if (mode === 'light' || mode === 'dark') document.documentElement.dataset.bootMode = mode;
+      } catch (e) {}
+    </script>
+    <style>
+      html {
+        background: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background: #121212;
+        }
+      }
+      html[data-boot-mode='light'] {
+        background: #fff;
+        color-scheme: light;
+      }
+      html[data-boot-mode='dark'] {
+        background: #121212;
+        color-scheme: dark;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

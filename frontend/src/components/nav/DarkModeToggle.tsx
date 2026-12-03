@@ -1,6 +1,6 @@
 import { DarkMode, LightMode } from '@mui/icons-material';
-import { Switch, useColorScheme, useMediaQuery } from '@mui/material';
-import { useEffect, type JSX } from 'react';
+import { Switch } from '@mui/material';
+import { type JSX } from 'react';
 import { useDarkModeSwitch } from './useDarkModeSwitch';
 
 /**
@@ -8,19 +8,7 @@ import { useDarkModeSwitch } from './useDarkModeSwitch';
  * @returns A MUI Switch component to handle toggling between dark & light modes
  */
 export const DarkModeToggle = (): JSX.Element | null => {
-  const { setMode } = useColorScheme();
   const { mode, toggle } = useDarkModeSwitch();
-  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-  const theme = localStorage.getItem('theme') ?? 'light';
-
-  useEffect(() => {
-    if (prefersDarkMode || theme === 'dark') {
-      setMode('dark');
-    } else {
-      setMode('light');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefersDarkMode]);
 
   if (!mode) return null;
 
