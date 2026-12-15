@@ -114,10 +114,8 @@ class ContainerSerializer(serializers.ModelSerializer):
         if latest:
             return SDSSerializer(latest).data
 
-    # Delegates to Container.percent_remaining — the one place this is
-    # computed, so DashboardView's restock_soon can use the exact same
-    # logic instead of a second, independently-drifting implementation
-    # (see that property's docstring for the bug this caused).
+    # Delegates to Container.percent_remaining, which uses the SQL annotation
+    # when the queryset has one (see the comment above that property).
     # A Decimal, which the JSON renderer writes as a number
     @extend_schema_field(serializers.FloatField(allow_null=True))
     def get_percent_remaining(self, obj):

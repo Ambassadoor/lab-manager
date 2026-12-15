@@ -28,6 +28,10 @@ def get_checked_out(queryset):
     return checked_out
 
 
+# Lowest first. In SQL (ContainerQuerySet.with_percent_remaining), so it
+# filters and sorts in the database and stays lazy for search and the other
+# filters. A NULL percentage fails <=, so containers without enough data to
+# compute one drop out. pk breaks ties.
 def get_restock_soon(queryset):
     restock_soon = (
         queryset.with_percent_remaining()

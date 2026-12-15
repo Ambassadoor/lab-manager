@@ -52,11 +52,13 @@ def _content_mass():
 
 
 def percent_remaining():
-    """Container.percent_remaining as SQL, so reports can filter on it.
+    """Container.percent_remaining as SQL, so lists can filter and sort on
+    it. Used through ContainerQuerySet.with_percent_remaining() (restock
+    soon, the dashboard) and by the reports app.
 
     (latest weight - tare) / content mass * 100, rounded to a whole number.
     NULL wherever the property returns None. tests/test_reports_query.py
-    checks the two agree.
+    checks the two agree; change both together.
     """
     latest_weight = last_weigh_in_subquery("weight")
     # Postgres raises an error on division by zero rather than returning

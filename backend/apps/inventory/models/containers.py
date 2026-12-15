@@ -44,6 +44,10 @@ class ContainerQuerySet(models.QuerySet):
             .prefetch_related(events_prefetch(), sds_prefetch())
         )
 
+    # Annotates percent_remaining_sql, which Container.percent_remaining then
+    # returns. Not named percent_remaining: Django sets annotations as
+    # attributes, and that name is a read-only property. Annotating twice
+    # (restock soon on the dashboard's queryset) replaces the first one.
     def with_percent_remaining(self):
         return self.annotate(percent_remaining_sql=percent_remaining())
 
@@ -197,16 +201,12 @@ class Container(TimeStampedModel):
 
         return _newest(self, "latest_sds_rows", self.sds, SDS.NEWEST_FIRST)
 
-    # The one place this is computed — DashboardView's restock_soon query
-    # used to reimplement this as a raw weight/initial_weight SQL division,
-    # silently different from this (no tare-weight subtraction, dividing by
-    # the whole container's initial weight instead of just its content
-    # mass) — badly undercounting how empty a container actually was, since
-    # a container's own tare weight is usually most of its initial_weight.
-    # initial_content_mass's density/unit conditional can't reduce to a
-    # single SQL expression cleanly anyway, which is also why
-    # ?view=restock_soon is re-filtered client-side in Containers.tsx
-    # rather than trusted from a backend annotation.
+    # Defined twice: here, and as SQL in expressions.percent_remaining(), so
+    # lists can filter and sort on it (restock soon, reports). The two must
+    # give the same result; test_percent_remaining_annotation_matches_the_property
+    # in tests/test_reports_query.py checks they do. Change both together. A
+    # dashboard query once used its own formula and undercounted how empty
+    # containers were, which is why there is a test rather than trust.
     @property
     def percent_remaining(self):
         """Percentage of the container's original chemical content still
@@ -214,7 +214,12 @@ class Container(TimeStampedModel):
         (current weight - tare weight) / initial content mass * 100. None
         when there isn't enough data yet to compute a meaningful value (no
         reading, no real tare weight, or no derivable content mass).
+
+        A container loaded through with_percent_remaining() returns the
+        annotated SQL value, with no query. Otherwise it's computed here,
+        which costs a query unless the latest reading was prefetched.
         """
+        # A sentinel, not None: None is a real result of the annotation
         percent = getattr(self, "percent_remaining_sql", _MISSING)
         if percent is not _MISSING:
             return percent
