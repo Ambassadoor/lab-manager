@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { updateContainer } from '../../api/inventory';
 import { containerKeys, locationKeys } from '../../api/queryKeys';
-import type { Container, ContainerDetailDefaults } from '../../types';
+import type { ContainerDetail, ContainerDetailDefaults } from '../../types';
 import { applyApiErrors } from '../shared/applyApiErrors';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { FormActions } from '../shared/FormActions';
@@ -27,7 +27,7 @@ const FieldPair = ({ children }: { children: ReactNode }) => (
 );
 
 type ContainerEditFormProps = {
-  container: Container;
+  container: ContainerDetail;
   // Called on Cancel and after a successful save
   onDone: () => void;
 };

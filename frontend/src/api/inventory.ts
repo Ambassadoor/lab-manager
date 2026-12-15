@@ -1,7 +1,7 @@
 // Various data fetchers
 import { apiFetch, toQueryString } from './client';
 import type {
-  Container,
+  ContainerDetail as Container,
   StorageCategory,
   Location,
   CasCheck,
@@ -16,6 +16,7 @@ import type {
   Chemical,
   ChemicalDefaults,
   Dashboard,
+  ContainerListItem,
 } from '../types';
 import type { NewLocationDefaults } from '../components/inventory/locations/AddLocation';
 import type { EditLocationDefaults } from '../components/inventory/locations/EditLocation';
@@ -31,9 +32,10 @@ export type ContainerListParams = {
   is_discarded?: boolean;
   // A location id: containers there and in every location under it
   in_location?: number;
+  view?: string;
 };
 
-export const getContainers = (params?: ContainerListParams): Promise<Container[] | []> => {
+export const getContainers = (params?: ContainerListParams): Promise<ContainerListItem[]> => {
   return apiFetch(`/api/inventory/containers/${toQueryString(params)}`);
 };
 

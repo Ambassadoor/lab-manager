@@ -9,7 +9,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import type { Container } from '../../types';
+import type { ContainerDetail } from '../../types';
 import { contentMassGrams, estimateTare, isValidTare, percentRemaining } from '../shared/units';
 import {
   QUANTITY_UNITS,
@@ -30,7 +30,7 @@ const estimateField = (grow: number) => ({
 });
 
 type TareFieldProps = {
-  container: Container;
+  container: ContainerDetail;
   // The container's weight on the balance now, as typed or read
   weight: string;
   tare: string;

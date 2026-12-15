@@ -36,7 +36,7 @@ import { StorageConflictWarnings } from '../shared/StorageConflictWarnings';
 import {
   type ContainerFormDefaults,
   type CasCheck,
-  type Container as ContainerType,
+  type ContainerDetail as ContainerType,
 } from '../../types';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';

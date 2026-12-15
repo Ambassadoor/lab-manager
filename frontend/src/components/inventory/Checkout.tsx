@@ -4,7 +4,7 @@ import { checkOutContainers, type CheckoutHolder } from '../../api/inventory';
 import { containerKeys, dashboardKeys } from '../../api/queryKeys';
 import { useScanHandler, useScanner } from '../../scanner/ScannerContext';
 import type { ScanTarget } from '../../scanner/identify';
-import type { Container } from '../../types';
+import type { ContainerDetail } from '../../types';
 import { ActionFormCard } from '../shared/ActionFormCard';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useConfirmDialog } from '../shared/useConfirmDialog';
@@ -17,7 +17,7 @@ import { useCheckoutHolder } from './useCheckoutHolder';
 import { lipscombIdFrom } from '../../scanner/lipscombId';
 
 type CheckoutTarget = {
-  items: ScanItem<Container>[];
+  items: ScanItem<ContainerDetail>[];
   holder: CheckoutHolder;
   // Who, as shown back: their account's name, or the name given
   display: string;
