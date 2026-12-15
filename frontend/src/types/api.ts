@@ -991,6 +991,7 @@ export interface components {
     Chemical: {
       readonly id: number;
       readonly sds: components['schemas']['SDS'][];
+      storage_category: components['schemas']['ChemicalStorageCategories'];
       /**
        * Created
        * Format: date-time
@@ -1008,7 +1009,7 @@ export interface components {
       /** Format: decimal */
       molecular_weight?: string | null;
       is_organic?: boolean | null;
-      readonly storage_category: components['schemas']['Nested'];
+      readonly components: number[];
     };
     ChemicalStorageCategories: {
       readonly id: number;
@@ -1016,6 +1017,26 @@ export interface components {
       description: string;
       help_text: string;
       families?: string[];
+    };
+    ChemicalSummary: {
+      readonly id: number;
+      storage_category: components['schemas']['ChemicalStorageCategories'];
+      readonly components: components['schemas']['Component'][];
+      /**
+       * Created
+       * Format: date-time
+       */
+      readonly created_at: string | null;
+      /**
+       * Last changed
+       * Format: date-time
+       */
+      readonly updated_at: string | null;
+      name: string;
+      cas?: string | null;
+      formula?: string | null;
+      /** Format: decimal */
+      molecular_weight?: string | null;
     };
     ChemicalWrite: {
       name: string;
@@ -1025,13 +1046,31 @@ export interface components {
       molecular_weight?: string | null;
       storage_category?: number | null;
     };
+    Component: {
+      readonly id: number;
+      /**
+       * Created
+       * Format: date-time
+       */
+      readonly created_at: string | null;
+      /**
+       * Last changed
+       * Format: date-time
+       */
+      readonly updated_at: string | null;
+      name: string;
+      cas?: string | null;
+      formula?: string | null;
+      /** Format: decimal */
+      molecular_weight?: string | null;
+    };
     Container: {
       readonly id: number;
       /** ID */
       readonly label: string;
       slug: string;
       name: string;
-      readonly chemical: number;
+      readonly chemical: components['schemas']['ChemicalSummary'];
       /**
        * Density/specific gravity
        * Format: decimal
@@ -1079,6 +1118,22 @@ export interface components {
       is_discarded?: boolean;
       has_estimated_usage?: boolean;
       is_valid?: boolean;
+    };
+    ContainerList: {
+      readonly id: number;
+      /** ID */
+      readonly label: string;
+      name: string;
+      location: components['schemas']['ContainerLocation'];
+      manufacturer?: string | null;
+      readonly quantity: string;
+      /** Product # */
+      product_num?: string | null;
+      /** Opened? */
+      readonly is_opened: boolean;
+      readonly latest_sds: components['schemas']['SDS'] | null;
+      readonly slug: string;
+      readonly chemical: number;
     };
     /** @description Where a container is: the location's id, name and full path. */
     ContainerLocation: {
@@ -1166,9 +1221,10 @@ export interface components {
       tare_weight?: string | null;
     };
     Dashboard: {
-      recently_added: components['schemas']['Container'][];
-      checked_out: components['schemas']['Container'][];
-      restock_soon: components['schemas']['Container'][];
+      recently_added: components['schemas']['InventoryDashboard'][];
+      checked_out: components['schemas']['InventoryDashboard'][];
+      restock_soon: components['schemas']['InventoryDashboard'][];
+      expiring_soon: components['schemas']['InventoryDashboard'][];
     };
     Discard: {
       /** Format: date */
@@ -1240,6 +1296,35 @@ export interface components {
     ImpactEnum: 'blocking' | 'annoying' | 'minor';
     InvalidRequest: {
       detail: string;
+    };
+    InventoryDashboard: {
+      readonly id: number;
+      /** ID */
+      readonly label: string;
+      name: string;
+      location: components['schemas']['ContainerLocation'];
+      manufacturer?: string | null;
+      readonly quantity: string;
+      /** Product # */
+      product_num?: string | null;
+      /** Opened? */
+      readonly is_opened: boolean;
+      readonly latest_sds: components['schemas']['SDS'] | null;
+      readonly slug: string;
+      readonly chemical: number;
+      /** Format: double */
+      readonly percent_remaining: number | null;
+      /**
+       * Expires on
+       * Format: date
+       */
+      expiration_date?: string | null;
+      readonly checkout_status: components['schemas']['CheckoutEvent'] | null;
+      /**
+       * Received on
+       * Format: date
+       */
+      date_received?: string | null;
     };
     /**
      * @description * `container` - Container
@@ -1326,13 +1411,6 @@ export interface components {
      * @enum {integer}
      */
     MediaWidthMmEnum: 6 | 9 | 12 | 18 | 24 | 36;
-    Nested: {
-      readonly id: number;
-      shorthand: string;
-      description: string;
-      help_text: string;
-      families?: string[];
-    };
     NewUser: {
       /** Format: email */
       email: string;
@@ -2602,6 +2680,13 @@ export interface operations {
         quantity_unit?: 'L' | 'g' | 'kg' | 'mL' | 'mg' | null;
         /** @description A search term. */
         search?: string;
+        /**
+         * @description * `recently_added` - Recently Added
+         *     * `restock_soon` - Restock Soon
+         *     * `checked_out` - Checked Out
+         *     * `expiring_soon` - Expired/Expiring Soon
+         */
+        view?: 'checked_out' | 'expiring_soon' | 'recently_added' | 'restock_soon';
       };
       header?: never;
       path?: never;
@@ -2614,7 +2699,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Container'][];
+          'application/json': components['schemas']['ContainerList'][];
         };
       };
     };
@@ -2894,6 +2979,13 @@ export interface operations {
         quantity_unit?: 'L' | 'g' | 'kg' | 'mL' | 'mg' | null;
         /** @description A search term. */
         search?: string;
+        /**
+         * @description * `recently_added` - Recently Added
+         *     * `restock_soon` - Restock Soon
+         *     * `checked_out` - Checked Out
+         *     * `expiring_soon` - Expired/Expiring Soon
+         */
+        view?: 'checked_out' | 'expiring_soon' | 'recently_added' | 'restock_soon';
       };
       header?: never;
       path: {
@@ -3039,6 +3131,13 @@ export interface operations {
         quantity_unit?: 'L' | 'g' | 'kg' | 'mL' | 'mg' | null;
         /** @description A search term. */
         search?: string;
+        /**
+         * @description * `recently_added` - Recently Added
+         *     * `restock_soon` - Restock Soon
+         *     * `checked_out` - Checked Out
+         *     * `expiring_soon` - Expired/Expiring Soon
+         */
+        view?: 'checked_out' | 'expiring_soon' | 'recently_added' | 'restock_soon';
       };
       header?: never;
       path?: never;

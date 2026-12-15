@@ -1704,6 +1704,20 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "view",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "checked_out",
+                                "expiring_soon",
+                                "recently_added",
+                                "restock_soon"
+                            ]
+                        },
+                        "description": "* `recently_added` - Recently Added\n* `restock_soon` - Restock Soon\n* `checked_out` - Checked Out\n* `expiring_soon` - Expired/Expiring Soon"
                     }
                 ],
                 "tags": [
@@ -1721,7 +1735,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/Container"
+                                        "$ref": "#/components/schemas/ContainerList"
                                     }
                                 }
                             }
@@ -2292,6 +2306,20 @@
                             "type": "string"
                         },
                         "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "view",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "checked_out",
+                                "expiring_soon",
+                                "recently_added",
+                                "restock_soon"
+                            ]
+                        },
+                        "description": "* `recently_added` - Recently Added\n* `restock_soon` - Restock Soon\n* `checked_out` - Checked Out\n* `expiring_soon` - Expired/Expiring Soon"
                     }
                 ],
                 "tags": [
@@ -2620,6 +2648,20 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "view",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "checked_out",
+                                "expiring_soon",
+                                "recently_added",
+                                "restock_soon"
+                            ]
+                        },
+                        "description": "* `recently_added` - Recently Added\n* `restock_soon` - Restock Soon\n* `checked_out` - Checked Out\n* `expiring_soon` - Expired/Expiring Soon"
                     }
                 ],
                 "tags": [
@@ -4799,6 +4841,9 @@
                         },
                         "readOnly": true
                     },
+                    "storage_category": {
+                        "$ref": "#/components/schemas/ChemicalStorageCategories"
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
@@ -4842,16 +4887,16 @@
                         "type": "boolean",
                         "nullable": true
                     },
-                    "storage_category": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Nested"
-                            }
-                        ],
+                    "components": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
                         "readOnly": true
                     }
                 },
                 "required": [
+                    "components",
                     "created_at",
                     "id",
                     "name",
@@ -4893,6 +4938,67 @@
                     "shorthand"
                 ]
             },
+            "ChemicalSummary": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "storage_category": {
+                        "$ref": "#/components/schemas/ChemicalStorageCategories"
+                    },
+                    "components": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Component"
+                        },
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Created"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Last changed"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "cas": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 13
+                    },
+                    "formula": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 50
+                    },
+                    "molecular_weight": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,4}(?:\\.\\d{0,3})?$",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "components",
+                    "created_at",
+                    "id",
+                    "name",
+                    "storage_category",
+                    "updated_at"
+                ]
+            },
             "ChemicalWrite": {
                 "type": "object",
                 "properties": {
@@ -4925,6 +5031,55 @@
                     "name"
                 ]
             },
+            "Component": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Created"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Last changed"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "cas": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 13
+                    },
+                    "formula": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 50
+                    },
+                    "molecular_weight": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,4}(?:\\.\\d{0,3})?$",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "id",
+                    "name",
+                    "updated_at"
+                ]
+            },
             "Container": {
                 "type": "object",
                 "properties": {
@@ -4947,7 +5102,11 @@
                         "maxLength": 200
                     },
                     "chemical": {
-                        "type": "integer",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ChemicalSummary"
+                            }
+                        ],
                         "readOnly": true
                     },
                     "density": {
@@ -5100,6 +5259,75 @@
                         "type": "boolean"
                     }
                 }
+            },
+            "ContainerList": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "label": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/ContainerLocation"
+                    },
+                    "manufacturer": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 50
+                    },
+                    "quantity": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "product_num": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Product #",
+                        "maxLength": 25
+                    },
+                    "is_opened": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "Opened?"
+                    },
+                    "latest_sds": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SDS"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "chemical": {
+                        "type": "integer",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "chemical",
+                    "id",
+                    "is_opened",
+                    "label",
+                    "latest_sds",
+                    "location",
+                    "name",
+                    "quantity",
+                    "slug"
+                ]
             },
             "ContainerLocation": {
                 "type": "object",
@@ -5349,24 +5577,31 @@
                     "recently_added": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/Container"
+                            "$ref": "#/components/schemas/InventoryDashboard"
                         }
                     },
                     "checked_out": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/Container"
+                            "$ref": "#/components/schemas/InventoryDashboard"
                         }
                     },
                     "restock_soon": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/Container"
+                            "$ref": "#/components/schemas/InventoryDashboard"
+                        }
+                    },
+                    "expiring_soon": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InventoryDashboard"
                         }
                     }
                 },
                 "required": [
                     "checked_out",
+                    "expiring_soon",
                     "recently_added",
                     "restock_soon"
                 ]
@@ -5543,6 +5778,104 @@
                 },
                 "required": [
                     "detail"
+                ]
+            },
+            "InventoryDashboard": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "label": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/ContainerLocation"
+                    },
+                    "manufacturer": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 50
+                    },
+                    "quantity": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "product_num": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Product #",
+                        "maxLength": 25
+                    },
+                    "is_opened": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "Opened?"
+                    },
+                    "latest_sds": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SDS"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "slug": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "chemical": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "percent_remaining": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "expiration_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "Expires on"
+                    },
+                    "checkout_status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CheckoutEvent"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "date_received": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "Received on"
+                    }
+                },
+                "required": [
+                    "checkout_status",
+                    "chemical",
+                    "id",
+                    "is_opened",
+                    "label",
+                    "latest_sds",
+                    "location",
+                    "name",
+                    "percent_remaining",
+                    "quantity",
+                    "slug"
                 ]
             },
             "KindEnum": {
@@ -5858,39 +6191,6 @@
                 ],
                 "type": "integer",
                 "description": "* `6` - 6 mm\n* `9` - 9 mm\n* `12` - 12 mm\n* `18` - 18 mm\n* `24` - 24 mm\n* `36` - 36 mm"
-            },
-            "Nested": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "readOnly": true
-                    },
-                    "shorthand": {
-                        "type": "string",
-                        "maxLength": 3
-                    },
-                    "description": {
-                        "type": "string",
-                        "maxLength": 255
-                    },
-                    "help_text": {
-                        "type": "string"
-                    },
-                    "families": {
-                        "type": "array",
-                        "items": {
-                            "type": "string",
-                            "maxLength": 100
-                        }
-                    }
-                },
-                "required": [
-                    "description",
-                    "help_text",
-                    "id",
-                    "shorthand"
-                ]
             },
             "NewUser": {
                 "type": "object",

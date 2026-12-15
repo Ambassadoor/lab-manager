@@ -27,6 +27,7 @@ from ..serializers import (
     CheckoutEventSerializer,
     CheckoutEventWriteSerializer,
     ContainerSerializer,
+    ContainerListSerializer,
     ContainerWriteSerializer,
     IngredientSerializer,
     WeightReadingReadSerializer,
@@ -142,7 +143,6 @@ class ContainerView(ModelViewSet):
         "chemical__name",
         "location__name",
     ]
-    ordering = ["id"]
     lookup_field = "slug"
 
     permission_classes = [IsAuthenticated]
@@ -183,6 +183,8 @@ class ContainerView(ModelViewSet):
             return ContainerWriteSerializer
         elif self.action in ["check_out", "check_in"]:
             return CheckoutEventSerializer
+        elif self.action == "list":
+            return ContainerListSerializer
         else:
             return ContainerSerializer
 
@@ -194,10 +196,13 @@ class ContainerView(ModelViewSet):
     # them (true: only discarded, false: only active). Retrieve doesn't, so
     # a scan or link still opens one.
     def get_queryset(self):
-        queryset = super().get_queryset()
+        # Ordering by "id" here so that view filters preserve their custom ordering
+        queryset = super().get_queryset().order_by("id")
         if self.action == "list" and "is_discarded" not in self.request.query_params:
             queryset = queryset.active()
-        if self.action in {"list", "retrieve"}:
+        if self.action == "list":
+            queryset = queryset.for_list()
+        if self.action == "retrieve":
             return queryset.for_display()
         return queryset
 

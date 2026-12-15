@@ -1,15 +1,11 @@
 from decimal import Decimal, DecimalException, ROUND_HALF_UP
-
 from django.conf import settings
-from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.db.models import Max, OuterRef, Prefetch, Subquery
+from django.db.models import Max, Subquery
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
-
 from .base import TimeStampedModel
-from .chemicals import Chemical
-from .locations import Location
+from .prefetches import sds_prefetch, events_prefetch, readings_prefetch
 
 
 def highest_container_pk_subquery():
@@ -33,6 +29,21 @@ class ContainerQuerySet(models.QuerySet):
         link or the admin can still open them; lists apply this."""
         return self.filter(date_discarded__isnull=True)
 
+    def for_list(self):
+        return (
+            self.select_related("location")
+            .annotate(highest_pk=highest_container_pk_subquery())
+            .prefetch_related(sds_prefetch(), readings_prefetch())
+        )
+
+    def for_dashboard(self):
+        return (
+            self.active()
+            .select_related("location")
+            .annotate(highest_pk=highest_container_pk_subquery())
+            .prefetch_related(readings_prefetch(), events_prefetch(), sds_prefetch())
+        )
+
     def for_display(self):
         """Everything ContainerSerializer reads, loaded up front.
 
@@ -45,30 +56,14 @@ class ContainerQuerySet(models.QuerySet):
         nothing was prefetched, so both paths return the same rows.
         """
         return (
-            self.select_related("location", "discarded_by")
+            self.select_related("location", "discarded_by", "chemical")
             .annotate(highest_pk=highest_container_pk_subquery())
             .prefetch_related(
-                Prefetch(
-                    "readings",
-                    queryset=WeightReading.objects.order_by(
-                        "container_id", *WeightReading.NEWEST_FIRST
-                    ).distinct("container_id"),
-                    to_attr="latest_readings",
-                ),
-                Prefetch(
-                    "events",
-                    queryset=CheckoutEvent.objects.select_related("user", "holder")
-                    .order_by("container_id", *CheckoutEvent.NEWEST_FIRST)
-                    .distinct("container_id"),
-                    to_attr="latest_events",
-                ),
-                Prefetch(
-                    "sds",
-                    queryset=SDS.objects.order_by("container_id", *SDS.NEWEST_FIRST).distinct(
-                        "container_id"
-                    ),
-                    to_attr="latest_sds_rows",
-                ),
+                readings_prefetch(),
+                events_prefetch(),
+                sds_prefetch(),
+                "chemical__components",
+                "chemical__storage_category",
             )
         )
 
@@ -84,8 +79,10 @@ class Container(TimeStampedModel):
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(unique=True)
-    chemical = models.ForeignKey(Chemical, on_delete=models.DO_NOTHING, related_name="containers")
-    location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="containers")
+
+    chemical = models.ForeignKey("Chemical", on_delete=models.DO_NOTHING, related_name="containers")
+
+    location = models.ForeignKey("Location", on_delete=models.PROTECT, related_name="containers")
     barcode = models.CharField(max_length=80, unique=True, null=True, blank=True)
 
     manufacturer = models.CharField("manufacturer", max_length=50, null=True, blank=True)
@@ -182,12 +179,18 @@ class Container(TimeStampedModel):
     # The newest related row of each kind. for_display() prefetches these
     # for a whole list at once; without it, each is one query.
     def latest_reading(self):
+        from .weight_readings import WeightReading
+
         return _newest(self, "latest_readings", self.readings, WeightReading.NEWEST_FIRST)
 
     def latest_event(self):
+        from .checkout_events import CheckoutEvent
+
         return _newest(self, "latest_events", self.events, CheckoutEvent.NEWEST_FIRST)
 
     def latest_sds(self):
+        from .sds import SDS
+
         return _newest(self, "latest_sds_rows", self.sds, SDS.NEWEST_FIRST)
 
     # The one place this is computed — DashboardView's restock_soon query
@@ -233,128 +236,3 @@ def _newest(container, prefetched_attr, related_manager, ordering):
     if prefetched is not None:
         return prefetched[0] if prefetched else None
     return related_manager.order_by(*ordering).first()
-
-
-class WeightReading(models.Model):
-    # Newest first; id breaks ties between readings saved in the same instant.
-    NEWEST_FIRST = ("-recorded_at", "-id")
-
-    container = models.ForeignKey(Container, on_delete=models.CASCADE, related_name="readings")
-    weight = models.DecimalField(max_digits=8, decimal_places=4)
-    # Set once, when the reading is made (auto_now would reset it on every
-    # save, rewriting history)
-    recorded_at = models.DateTimeField(auto_now_add=True)
-    recorded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.DO_NOTHING, related_name="readings"
-    )
-
-    def __str__(self):
-        return f"{self.container.name}: {self.weight}"
-
-
-class CheckoutEvent(models.Model):
-    ACTION_CHOICES = [("in", "Check In"), ("out", "Check Out")]
-    NEWEST_FIRST = ("-timestamp", "-id")
-
-    container = models.ForeignKey(Container, on_delete=models.CASCADE, related_name="events")
-    action = models.CharField(max_length=3, choices=ACTION_CHOICES)
-    # Set once, when the event is recorded, like WeightReading.recorded_at
-    timestamp = models.DateTimeField(auto_now_add=True)
-    # Who recorded the event: the logged-in Stockroom worker
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.DO_NOTHING, related_name="events"
-    )
-    # Who took it (check outs since Oct 2026): a user matched by Lipscomb
-    # ID, or for someone not in the system yet, their name and the ID if
-    # they gave one, so they can be linked once IDs can be looked up.
-    holder = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="held_checkouts",
-    )
-    holder_name = models.CharField(max_length=150, blank=True)
-    holder_lipscomb_id = models.CharField(max_length=11, blank=True)
-    related_event = models.OneToOneField(
-        "self",
-        null=True,
-        blank=True,
-        on_delete=models.CASCADE,
-        related_name="check_in_event",
-        unique=True,
-    )
-
-    @property
-    def holder_display(self) -> str:
-        """Who has it, for display: the holder, else the name given, else
-        (events from before holders were recorded) whoever recorded it."""
-        if self.holder is not None:
-            return self.holder.full_name
-        if self.holder_name:
-            return self.holder_name
-        return self.user.full_name
-
-    def __str__(self):
-        return f"{self.container.name}: {self.action}"
-
-
-# Shared by DashboardView (checked_out card) and ContainerFilter.checkout_status
-# (?checkout_status=out/in) — both need "this container's most recent
-# CheckoutEvent.<field>", keyed for use with .annotate(Subquery(...)). Kept as
-# one function so the "most recent" tiebreak (order_by("-timestamp")) can't
-# drift between the two call sites.
-def most_recent_checkout_event_subquery(field: str):
-    return (
-        CheckoutEvent.objects.filter(container_id=OuterRef("pk"))
-        .order_by("-timestamp")
-        .values(field)[:1]
-    )
-
-
-class GHSPictogram(models.TextChoices):
-    FLAMMABLE = "flammable", "Flammable"
-    OXIDIZING = "oxidizing", "Oxidizing"
-    COMPRESSED_GAS = "compressed_gas", "Compressed Gas"
-    CORROSIVE = "corrosive", "Corrosive"
-    TOXIC = "toxic", "Acute Toxicity"
-    HARMFUL = "harmful", "Irritant / Harmful"
-    HEALTH_HAZARD = "health_hazard", "Health Hazard"
-    EXPLOSIVE = "explosive", "Explosive"
-    ENVIRONMENT = "environment", "Environmental Hazard"
-
-
-class SDS(TimeStampedModel):
-    # "Newest" for display. revision_number is text, so "10" sorts below
-    # "9" (finding 16 in the code review); NULL revision dates sort first.
-    NEWEST_FIRST = ("-revision_date", "-revision_number", "-id")
-
-    # A safety data sheet is specific to a container's actual product (a
-    # given chemical from two manufacturers can have two different SDS
-    # documents) — not the Chemical in general. A Chemical's "all SDS" view
-    # (ChemicalSerializer.get_sds) aggregates across its containers instead
-    # of this being a direct FK to Chemical.
-    container = models.ForeignKey(Container, on_delete=models.CASCADE, related_name="sds")
-    file_name = models.CharField(max_length=255)
-    drive_id = models.CharField(max_length=100)
-    revision_date = models.DateField(null=True, blank=True)
-    # Text, not a number — real-world SDS revision labels aren't always
-    # plain integers (the source data this was reconciled against uses
-    # "6.7", "8.2" style decimal versioning), so this holds whatever the
-    # manufacturer actually calls it rather than lossily coercing it.
-    revision_number = models.CharField(max_length=20, null=True, blank=True)
-    ghs_pictograms = ArrayField(
-        models.CharField(max_length=20, choices=GHSPictogram.choices),
-        default=list,
-        blank=True,
-    )
-    # Reserved for a later, separate feature: pushing the file on to a
-    # university-wide EHS system (a requirement independent of this
-    # project). Not set by anything in this app today.
-    is_uploaded = models.BooleanField(default=False)
-
-    # Every change, as on Container: corrections and replacements included
-    history = HistoricalRecords(excluded_fields=["updated_at"])
-
-    def __str__(self):
-        return self.file_name
