@@ -318,9 +318,7 @@ PERCENT_CASES = {
 
 
 @pytest.mark.django_db
-def test_percent_remaining_annotation_matches_the_property(
-    make_container, make_weight_reading
-):
+def test_percent_remaining_annotation_matches_the_property(make_container, make_weight_reading):
 
     now = timezone.now()
     for slug, (quantity, unit, density, tare, weight) in PERCENT_CASES.items():
@@ -340,12 +338,14 @@ def test_percent_remaining_annotation_matches_the_property(
     standard = Container.objects.all()
 
     results = {c.slug: (c.percent_remaining_sql, c.percent_remaining) for c in annotated}
-    standard_results = {c.slug: c.percent_remaining for c in standard}    
+    standard_results = {c.slug: c.percent_remaining for c in standard}
 
     for slug, (sql, python) in results.items():
         assert sql == python, f"{slug}: SQL gave {sql}, the property gives {python}"
         standard_python = standard_results.get(slug)
-        assert python == standard_python, f"{slug}: with_percent_remaining() gave: {sql}, all() gave {standard_python}"
+        assert python == standard_python, (
+            f"{slug}: with_percent_remaining() gave: {sql}, all() gave {standard_python}"
+        )
 
     # A case that fails silently on both sides would prove nothing
     assert results["litre"][1] == 50

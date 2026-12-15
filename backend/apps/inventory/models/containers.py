@@ -18,7 +18,6 @@ def highest_container_pk_subquery():
     return Subquery(Container.objects.order_by("-pk").values("pk")[:1])
 
 
-
 _MISSING = object()
 
 
@@ -33,22 +32,20 @@ class ContainerQuerySet(models.QuerySet):
         return (
             self.select_related("location")
             .annotate(highest_pk=highest_container_pk_subquery())
-            .prefetch_related(sds_prefetch(), readings_prefetch())
+            .prefetch_related(sds_prefetch())
         )
 
     def for_dashboard(self):
         return (
             self.active()
+            .with_percent_remaining()
             .select_related("location")
             .annotate(highest_pk=highest_container_pk_subquery())
-            .prefetch_related(readings_prefetch(), events_prefetch(), sds_prefetch())
+            .prefetch_related(events_prefetch(), sds_prefetch())
         )
 
     def with_percent_remaining(self):
-        percent = getattr(self, "percent_remaining_sql", _MISSING)
-        return (
-            self.annotate(percent_remaining_sql=percent_remaining() if percent is _MISSING else percent)
-        )
+        return self.annotate(percent_remaining_sql=percent_remaining())
 
     def for_display(self):
         """Everything ContainerSerializer reads, loaded up front.
@@ -62,7 +59,8 @@ class ContainerQuerySet(models.QuerySet):
         nothing was prefetched, so both paths return the same rows.
         """
         return (
-            self.select_related("location", "discarded_by", "chemical")
+            self.with_percent_remaining()
+            .select_related("location", "discarded_by", "chemical")
             .annotate(highest_pk=highest_container_pk_subquery())
             .prefetch_related(
                 readings_prefetch(),
@@ -217,6 +215,9 @@ class Container(TimeStampedModel):
         when there isn't enough data yet to compute a meaningful value (no
         reading, no real tare weight, or no derivable content mass).
         """
+        percent = getattr(self, "percent_remaining_sql", _MISSING)
+        if percent is not _MISSING:
+            return percent
         if self.initial_content_mass is None:
             return None
         if self.tare_weight is None or self.tare_weight <= 0:

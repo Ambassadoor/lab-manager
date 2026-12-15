@@ -15,8 +15,10 @@ from django.db.models.functions import NullIf, Round
 GRAMS_PER_UNIT = {"mg": Decimal("0.001"), "g": Decimal(1), "kg": Decimal(1000)}
 ML_PER_UNIT = {"mL": Decimal(1), "L": Decimal(1000)}
 
+
 def last_weigh_in_subquery(field: str):
     from apps.inventory.models import WeightReading
+
     return Subquery(
         WeightReading.objects.filter(container_id=OuterRef("pk"))
         .order_by(*WeightReading.NEWEST_FIRST)

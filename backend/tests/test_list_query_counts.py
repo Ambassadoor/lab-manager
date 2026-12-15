@@ -241,6 +241,12 @@ class TestReportQueryQueries:
         assert response.status_code == 200
         return len(queries), len(response.data)
 
+    def count_restock_soon_queries(self, client):
+        with CaptureQueriesContext(connection) as queries:
+            response = client.get("/api/inventory/containers/?view=restock_soon", format="json")
+        assert response.status_code == 200
+        return len(queries), len(response.data)
+
     def test_query_count_does_not_grow_with_matches(self, client, add_containers):
         add_containers(2)
         small, small_matches = self.count_report_queries(client)
@@ -251,4 +257,14 @@ class TestReportQueryQueries:
         # ago, 10% left), so the second request serializes four times as many
         assert (small_matches, large_matches) == (2, 8)
         assert large == small
+        assert large <= MAX_LIST_QUERIES
+
+    def test_restock_soon_query_count_does_not_grow_with_size(self, client, add_containers):
+        add_containers(2)
+        small, small_matches = self.count_restock_soon_queries(client)
+        add_containers(6)
+        large, large_matches = self.count_restock_soon_queries(client)
+
+        assert (small_matches, large_matches) == (2, 8)
+        assert small == large
         assert large <= MAX_LIST_QUERIES

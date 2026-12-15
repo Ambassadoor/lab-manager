@@ -14,7 +14,7 @@ import { DetailRow } from '../shared/DetailRow';
 import { useContainerSdsFallback } from '../../hooks/useContainerSdsFallback';
 import { isVolumeUnit } from '../shared/units';
 
-// Matches the Dashboard's "restock soon" cutoff (see Containers.tsx filterByView)
+// Matches the Dashboard's "restock soon" cutoff (see services.py)
 const RESTOCK_PERCENT = 10;
 
 const RemainingBar = ({ percent }: { percent: number }) => (
