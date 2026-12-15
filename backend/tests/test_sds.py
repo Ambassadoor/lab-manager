@@ -293,7 +293,7 @@ class TestChemicalAndContainerSdsAggregation:
         client = client_as(User.Role.LAB_ASSISTANT)
         response = client.get(f"/api/inventory/containers/{container.slug}/")
 
-        assert response.data["chemical"] == chemical.id
+        assert response.data["chemical"]["id"] == chemical.id
 
 
 @pytest.fixture

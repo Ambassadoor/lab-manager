@@ -901,7 +901,7 @@ class TestChemicalWrites:
         assert body["id"] == Chemical.objects.get(cas="67-64-1").id
         assert body["storage_category"]["shorthand"] == "O4"
         assert body["sds"] == []
-        assert body["ingredients"] == []
+        assert body["components"] == []
 
         updated = client.patch(
             f"/api/inventory/chemicals/{body['id']}/", {"name": "Acetone (ACS)"}, format="json"
@@ -1147,7 +1147,7 @@ class TestContainerCreate:
         response = client.post("/api/inventory/containers/", payload(submitted), format="json")
 
         assert response.status_code == 201
-        assert response.data["chemical"] == chemical.id
+        assert response.data["chemical"]["id"] == chemical.id
         assert Chemical.objects.filter(cas=chemical.cas).count() == 1
         chemical.refresh_from_db()
         assert chemical.name == "Water"

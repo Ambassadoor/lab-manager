@@ -79,6 +79,14 @@ class Chemical(TimeStampedModel):
         blank=True,
         related_name="chemicals",
     )
+    components = models.ManyToManyField(
+        "self",
+        through="Ingredient",
+        through_fields=("mixture", "ingredient"),
+        symmetrical=False,
+        related_name="used_in",
+        blank=True,
+    )
 
     def __str__(self):
         return self.name

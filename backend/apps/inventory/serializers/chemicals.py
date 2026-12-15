@@ -117,19 +117,26 @@ class ChemicalListSerializer(serializers.ListSerializer):
         return super().to_representation(chemicals)
 
 
+class IngredientSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ingredient
+        fields = ["mixture", "ingredient"]
+
+
+class ChemicalStorageCategoriesSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ChemicalStorageCategories
+        fields = "__all__"
+
+
 class ChemicalSerializer(serializers.ModelSerializer):
     sds = serializers.SerializerMethodField()
+    storage_category = ChemicalStorageCategoriesSerializer()
 
     class Meta:
         model = Chemical
         exclude = ["pubchem_cid", "synonyms"]
-        depth = 1
         list_serializer_class = ChemicalListSerializer
-
-    # Handles the self-reference
-    def to_representation(self, instance):
-        self.fields["ingredients"] = IngredientSerializer(many=True, read_only=True)
-        return super().to_representation(instance)
 
     # Every SDS on file for this chemical, aggregated across all of its
     # containers — an SDS is tied to a Container (see SDS's docstring in
@@ -147,6 +154,28 @@ class ChemicalSerializer(serializers.ModelSerializer):
         return SDSSerializer(sds, many=True).data
 
 
+class ComponentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Chemical
+        exclude = [
+            "iupac",
+            "pubchem_cid",
+            "synonyms",
+            "is_organic",
+            "storage_category",
+            "components",
+        ]
+
+
+class ChemicalSummarySerializer(serializers.ModelSerializer):
+    storage_category = ChemicalStorageCategoriesSerializer()
+    components = ComponentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Chemical
+        exclude = ["pubchem_cid", "synonyms", "iupac", "is_organic"]
+
+
 # Create and edit. ChemicalSerializer can't be used for writes: its
 # depth = 1 turns storage_category into a read-only nested object, so DRF
 # silently drops a new category from a PATCH (issue #94).
@@ -159,12 +188,6 @@ class ChemicalWriteSerializer(serializers.ModelSerializer):
     # Add Chemical page navigates to the new chemical by that id).
     def to_representation(self, instance):
         return ChemicalSerializer(instance, context=self.context).data
-
-
-class ChemicalStorageCategoriesSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ChemicalStorageCategories
-        fields = "__all__"
 
 
 class SDSWriteSerializer(serializers.ModelSerializer):
@@ -256,7 +279,13 @@ class SDSReplaceSerializer(SDSWriteSerializer):
     container = None
 
     class Meta(SDSWriteSerializer.Meta):
-        fields = ["file", "existing_sds", "revision_date", "revision_number", "ghs_pictograms"]
+        fields = [
+            "file",
+            "existing_sds",
+            "revision_date",
+            "revision_number",
+            "ghs_pictograms",
+        ]
 
     def update(self, instance, validated_data):
         old_drive_id = instance.drive_id
@@ -313,9 +342,3 @@ class SDSCorrectionSerializer(serializers.ModelSerializer):
                 sds.save()
         instance.refresh_from_db()
         return instance
-
-
-class IngredientSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Ingredient
-        fields = ["mixture", "ingredient"]
