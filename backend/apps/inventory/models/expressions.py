@@ -1,5 +1,4 @@
-from apps.inventory.models import WeightReading
-from apps.inventory.models.containers import GRAMS_PER_UNIT, ML_PER_UNIT
+from decimal import Decimal
 from django.db.models import (
     Case,
     DecimalField,
@@ -12,8 +11,12 @@ from django.db.models import (
 )
 from django.db.models.functions import NullIf, Round
 
+# Container.quantity_unit to grams (mass) or millilitres (volume)
+GRAMS_PER_UNIT = {"mg": Decimal("0.001"), "g": Decimal(1), "kg": Decimal(1000)}
+ML_PER_UNIT = {"mL": Decimal(1), "L": Decimal(1000)}
 
 def last_weigh_in_subquery(field: str):
+    from apps.inventory.models import WeightReading
     return Subquery(
         WeightReading.objects.filter(container_id=OuterRef("pk"))
         .order_by(*WeightReading.NEWEST_FIRST)

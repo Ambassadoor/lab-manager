@@ -6,6 +6,7 @@ from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from .base import TimeStampedModel
 from .prefetches import sds_prefetch, events_prefetch, readings_prefetch
+from .expressions import percent_remaining, GRAMS_PER_UNIT, ML_PER_UNIT
 
 
 def highest_container_pk_subquery():
@@ -17,9 +18,8 @@ def highest_container_pk_subquery():
     return Subquery(Container.objects.order_by("-pk").values("pk")[:1])
 
 
-# Container.quantity_unit to grams (mass) or millilitres (volume)
-GRAMS_PER_UNIT = {"mg": Decimal("0.001"), "g": Decimal(1), "kg": Decimal(1000)}
-ML_PER_UNIT = {"mL": Decimal(1), "L": Decimal(1000)}
+
+_MISSING = object()
 
 
 class ContainerQuerySet(models.QuerySet):
@@ -42,6 +42,12 @@ class ContainerQuerySet(models.QuerySet):
             .select_related("location")
             .annotate(highest_pk=highest_container_pk_subquery())
             .prefetch_related(readings_prefetch(), events_prefetch(), sds_prefetch())
+        )
+
+    def with_percent_remaining(self):
+        percent = getattr(self, "percent_remaining_sql", _MISSING)
+        return (
+            self.annotate(percent_remaining_sql=percent_remaining() if percent is _MISSING else percent)
         )
 
     def for_display(self):
