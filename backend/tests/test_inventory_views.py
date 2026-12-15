@@ -1191,6 +1191,79 @@ class TestContainerCreate:
         assert response.status_code == 400
         assert "chemicals" in response.data
 
+    # Finding 9 in docs/Post-MVP-Code-Review.md: a new mixture and its new
+    # ingredients went through ChemicalSerializer, whose storage_category was
+    # read-only (depth = 1), so the category was dropped and storage warnings
+    # never fired for them. Once that field became a nested serializer, the
+    # same path rejected every value the form sends.
+    def mixture_payload(self, payload, chemical, mixture_category):
+        new_ingredient = {
+            "cas": self.NEW_CAS,
+            "name": "Isopropanol",
+            "molecular_weight": "",
+            "storage_category": ChemicalStorageCategories.objects.get(shorthand="O2").id,
+        }
+        existing_ingredient = {
+            "cas": chemical.cas,
+            "name": chemical.name,
+            "molecular_weight": "",
+            "storage_category": "",
+        }
+        return payload(
+            new_ingredient,
+            name="70% Isopropanol",
+            multiple_cas=True,
+            chemicals=[new_ingredient, existing_ingredient],
+            mixture_name="70% Isopropanol",
+            mixture_molecular_weight="",
+            mixture_storage_category=mixture_category,
+        )
+
+    def test_new_mixture_and_new_ingredient_keep_their_storage_categories(
+        self, client, payload, chemical
+    ):
+        category = ChemicalStorageCategories.objects.get(shorthand="O4")
+
+        response = client.post(
+            "/api/inventory/containers/",
+            self.mixture_payload(payload, chemical, category.id),
+            format="json",
+        )
+
+        assert response.status_code == 201
+        mixture = Chemical.objects.get(name="70% Isopropanol")
+        assert mixture.cas is None
+        assert mixture.storage_category == category
+        new_ingredient = Chemical.objects.get(cas=self.NEW_CAS)
+        assert new_ingredient.storage_category.shorthand == "O2"
+        assert set(mixture.components.all()) == {new_ingredient, chemical}
+        assert Container.objects.get(slug=response.data["slug"]).chemical == mixture
+
+    def test_new_mixture_with_no_storage_category(self, client, payload, chemical):
+        # "" is what the form sends when the field is left empty
+        response = client.post(
+            "/api/inventory/containers/",
+            self.mixture_payload(payload, chemical, ""),
+            format="json",
+        )
+
+        assert response.status_code == 201
+        assert Chemical.objects.get(name="70% Isopropanol").storage_category is None
+
+    def test_existing_ingredient_is_reused_unchanged(self, client, payload, chemical):
+        category = ChemicalStorageCategories.objects.get(shorthand="O4")
+
+        response = client.post(
+            "/api/inventory/containers/",
+            self.mixture_payload(payload, chemical, category.id),
+            format="json",
+        )
+
+        assert response.status_code == 201
+        assert Chemical.objects.filter(cas=chemical.cas).count() == 1
+        chemical.refresh_from_db()
+        assert chemical.storage_category is None
+
 
 @pytest.mark.django_db
 class TestInLocationFilter:

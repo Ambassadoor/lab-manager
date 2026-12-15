@@ -22,7 +22,6 @@ from ..filters import ContainerFilter
 from ..schema import ERROR_DETAIL, STORAGE_CONFLICT
 from ..models import Chemical, CheckoutEvent, Container, WeightReading
 from ..serializers import (
-    ChemicalSerializer,
     ChemicalWriteSerializer,
     CheckoutEventSerializer,
     CheckoutEventWriteSerializer,
@@ -435,13 +434,13 @@ class ContainerView(ModelViewSet):
                     "molecular_weight": data.get("mixture_molecular_weight"),
                     "storage_category": data.get("mixture_storage_category"),
                 }
-                chemical_serializer = ChemicalSerializer(data=mixture_data)
+                chemical_serializer = ChemicalWriteSerializer(data=mixture_data)
                 chemical_serializer.is_valid(raise_exception=True)
                 chemical = chemical_serializer.save()
             # Gets or creates children chemicals creates ingredients for the parent chemical
             request_chems = data.get("chemicals")
             for chem in request_chems:
-                serializer = ChemicalSerializer(data=chem)
+                serializer = ChemicalWriteSerializer(data=chem)
                 try:
                     c = chemicals.get(cas=chem.get("cas"))
                 except Chemical.DoesNotExist:
