@@ -1,4 +1,4 @@
-import { EventBusy, Inventory2, Logout, WarningAmber } from '@mui/icons-material';
+import { HourglassDisabled, Inventory2, Logout, WarningAmber } from '@mui/icons-material';
 import {
   Alert,
   Avatar,
@@ -14,14 +14,13 @@ import {
   ListItemText,
   Skeleton,
   Stack,
-  Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { getDashboard } from '../../api/inventory';
 import { dashboardKeys } from '../../api/queryKeys';
-import type { Container as ContainerType } from '../../types';
+import type { DashboardContainers as ContainerType } from '../../types';
 import type { ContainersViewKey } from './Inventory';
 
 const EmptyState = ({ label }: { label: string }) => (
@@ -36,10 +35,10 @@ const EmptyState = ({ label }: { label: string }) => (
 type DashboardSectionProps = {
   title: string;
   icon: React.ReactNode;
-  color: 'primary' | 'warning' | 'info';
-  items: ContainerType[];
+  color: 'primary' | 'warning' | 'info' | 'error';
+  items: ContainerType;
   emptyLabel: string;
-  secondary: (c: ContainerType) => string;
+  secondary: (c: ContainerType[number]) => string;
   loading: boolean;
   viewKey: ContainersViewKey;
 };
@@ -84,11 +83,11 @@ const DashboardSection = ({
               </ListItem>
             ))
           ) : items.length > 0 ? (
-            items.map((c) => (
+            items.slice(0, 5).map((c) => (
               <ListItemButton
-                key={c.id}
+                key={c.label}
                 disableGutters
-                onClick={() => navigate(`/inventory/containers/${c.slug}`, { state: c })}
+                onClick={() => navigate(`/inventory/containers/${c.slug}`)}
               >
                 <ListItemText primary={c.name} secondary={secondary(c)} />
               </ListItemButton>
@@ -97,9 +96,7 @@ const DashboardSection = ({
             <EmptyState label={emptyLabel} />
           )}
         </List>
-        {/* Dashboard sections are always capped at 5 — hitting that cap is
-            the only signal available that there might be more to see. */}
-        {!loading && items.length >= 5 && (
+        {!loading && items.length > 5 && (
           <Button
             size="small"
             sx={{ alignSelf: 'flex-end', mt: 1 }}
@@ -115,7 +112,7 @@ const DashboardSection = ({
 
 export const Dashboard = () => {
   const {
-    data: { recently_added = [], restock_soon = [], checked_out = [] } = {},
+    data: { recently_added = [], restock_soon = [], checked_out = [], expiring_soon = [] } = {},
     isLoading,
     isError,
     error,
@@ -169,21 +166,18 @@ export const Dashboard = () => {
             `${c.label}${c.checkout_status ? ` · by ${c.checkout_status.holder_display}` : ''}`
           }
         />
-        <Card elevation={2} sx={{ flex: '1 1 300px', minWidth: 280, opacity: 0.6 }}>
-          <CardHeader
-            avatar={
-              <Avatar sx={{ bgcolor: 'grey.500' }}>
-                <EventBusy />
-              </Avatar>
-            }
-            title="Expired"
-          />
-          <CardContent>
-            <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>
-              Coming soon
-            </Typography>
-          </CardContent>
-        </Card>
+        <DashboardSection
+          title="Expired/Expiring Soon"
+          icon={<HourglassDisabled />}
+          color="error"
+          items={expiring_soon}
+          emptyLabel="Nothing Expired or Expiring Soon"
+          loading={isLoading}
+          viewKey="expiring_soon"
+          secondary={(c) =>
+            `${c.label}${c.expiration_date ? ` · ${dayjs(c.expiration_date).format('MMM D, YYYY')}` : ''}`
+          }
+        />
       </Stack>
     </Container>
   );

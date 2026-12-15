@@ -27,7 +27,7 @@ import { type CustomCellRendererProps } from 'ag-grid-react';
 import { ContainerDetail } from './ContainerDetail';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DataTable } from '../shared/DataTable';
-import type { Container as ContainerType, ContainerPatch, EditableKeys } from '../../types';
+import type { ContainerListItem as ContainerType, ContainerPatch, EditableKeys } from '../../types';
 import { AddBox, CreateNewFolder, Description, Print, UploadFile } from '@mui/icons-material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -39,41 +39,18 @@ import { PageHeader } from '../shared/PageHeader';
 import { useIsPhone } from '../shared/useIsPhone';
 import { LocationTree } from './locations/LocationTree';
 
-// The three dashboard-card slices "View More" can land here with, via
-// ?view=. `checked_out` and `recently_added` translate straight to backend
-// query params (see listParams below); `restock_soon` is the one exception —
-// it keys off percent_remaining, a SerializerMethodField computed from tare
-// weight/density/quantity-unit rather than a real column or annotation, so
-// it's still filtered here against the fetched list. Mirrors the same
-// predicates DashboardView computes server-side (see
-// backend/apps/inventory/views/dashboard.py).
-export type ContainersViewKey = 'recently_added' | 'restock_soon' | 'checked_out';
+export type ContainersViewKey = 'recently_added' | 'restock_soon' | 'checked_out' | 'expiring_soon';
 
 const VIEW_LABELS: Record<ContainersViewKey, string> = {
   recently_added: 'Recently Added',
   restock_soon: 'Restock Soon',
   checked_out: 'Checked Out',
+  expiring_soon: 'Expiring Soon',
 };
 
 function isContainersViewKey(value: string | null): value is ContainersViewKey {
-  return value === 'recently_added' || value === 'restock_soon' || value === 'checked_out';
-}
-
-// The only client-side filtering left once `checked_out`/`recently_added`
-// move to real backend query params (see listParams in Containers below).
-function filterByView(containers: ContainerType[], view: ContainersViewKey | null) {
-  switch (view) {
-    case 'restock_soon':
-      return containers.filter((c) => c.percent_remaining != null && c.percent_remaining <= 10);
-    case 'recently_added':
-      // The backend already orders by -date_received, but Postgres sorts
-      // NULLs *first* on a DESC order — so a container with no
-      // date_received would otherwise show up at the very top instead of
-      // being excluded.
-      return containers.filter((c) => c.date_received);
-    default:
-      return containers;
-  }
+  if (value === null) return false;
+  return Object.keys(VIEW_LABELS).includes(value);
 }
 
 // The SDS column's cellRenderer — a real component (not a plain render
@@ -194,8 +171,7 @@ export const Inventory = () => {
   const listParams: ContainerListParams = useMemo(() => {
     const params: ContainerListParams = {};
     if (debouncedSearch) params.search = debouncedSearch;
-    if (view === 'checked_out') params.checkout_status = 'out';
-    if (view === 'recently_added') params.ordering = '-date_received';
+    if (view) params.view = view;
     if (discardedOnly) params.is_discarded = true;
     if (selectedLocation) params.in_location = Number(selectedLocation);
     return params;
@@ -211,11 +187,6 @@ export const Inventory = () => {
     queryFn: () => getContainers(listParams),
   });
 
-  const filteredContainers = useMemo(
-    () => (containers ? filterByView(containers, view) : containers),
-    [containers, view]
-  );
-
   // The side drawer (narrower desktops, the iPad) and the preview panel
   // (xl and up, where tree + grid + panel all fit)
   const [open, setOpen] = useState(false);
@@ -225,7 +196,7 @@ export const Inventory = () => {
   // list data after a refetch (e.g. after editing in the panel)
   const [previewSlug, setPreviewSlug] = useState<string | null>(null);
   const previewContainer = previewSlug
-    ? filteredContainers?.find((c) => c.slug === previewSlug)
+    ? containers?.find((c) => c.slug === previewSlug)
     : undefined;
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -366,7 +337,7 @@ export const Inventory = () => {
           }
         >
           Showing: {VIEW_LABELS[view]}
-          {filteredContainers ? ` (${filteredContainers.length})` : ''}
+          {containers ? ` (${containers.length})` : ''}
         </Alert>
       )}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
@@ -390,7 +361,7 @@ export const Inventory = () => {
           <DataTable<ContainerType>
             align="start"
             height="75dvh"
-            rowData={filteredContainers}
+            rowData={containers}
             columnDefs={colDefs}
             rowSelection={rowSelection}
             pageSize={50}
@@ -407,7 +378,7 @@ export const Inventory = () => {
               // Phone: no room for a drawer. xl: the preview panel already
               // shows it, so a double-click goes to its full page.
               if (isPhone || showPreview) {
-                navigate(`/inventory/containers/${row.slug}`, { state: row });
+                navigate(`/inventory/containers/${row.slug}`);
                 return;
               }
               setSelectedRow(row);

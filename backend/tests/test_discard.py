@@ -53,8 +53,9 @@ class TestDiscardedHiddenFromLists:
         assert {c["slug"] for c in response.data["containers"]} == {"kept"}
 
     def test_dashboard_hides_discarded(self, reader, make_container):
-        make_container("kept", date_received=date(2026, 2, 1))
-        make_container("gone", date_received=date(2026, 3, 1), date_discarded=DISCARDED_ON)
+        today = date.today()
+        make_container("kept", date_received=today)
+        make_container("gone", date_received=today, date_discarded=DISCARDED_ON)
 
         response = reader.get("/api/inventory/dashboard/")
 
