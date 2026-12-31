@@ -44,6 +44,7 @@ import { printContainerLabel } from '../shared/printTemplates';
 import { ContainerView } from './ContainerView';
 import { ContainerEditForm } from './ContainerEditForm';
 import { DiscardDialog } from './DiscardDialog';
+import { ChemicalView } from './chemicals/ChemicalView';
 
 type ContainerDetailProps = {
   data?: ContainerListItem;
@@ -321,15 +322,29 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
           <Divider />
           {!isPending && editing ? (
             <ContainerEditForm container={container} onDone={() => setEditing(false)} />
-          ) : container ? (
-            <ContainerView container={container} showCurrentWeight={!!data} />
-          ) : summary ? (
-            <ContainerView container={summary.row} showCurrentWeight={!!data} />
-          ) : null}
+          ) : (
+            <CardContent sx={{ pb: 0 }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Product Details
+              </Typography>
+              {container ? (
+                <ContainerView container={container} showCurrentWeight={!!data} />
+              ) : summary ? (
+                <ContainerView container={summary.row} showCurrentWeight={!!data} />
+              ) : null}
+            </CardContent>
+          )}
           {/* Full page only — always shown rather than behind an expander,
               since the page has the room for it */}
           {!data && !editing && !isPending && (
             <>
+              <Divider />
+              <CardContent sx={{ pb: 0 }}>
+                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                  Chemical Details
+                </Typography>
+                <ChemicalView chemical={container.chemical} />
+              </CardContent>
               <Divider />
               <CardContent>
                 <Typography variant="subtitle2" color="text.secondary" gutterBottom>

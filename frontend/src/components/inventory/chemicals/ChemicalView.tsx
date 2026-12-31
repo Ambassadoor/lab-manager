@@ -1,11 +1,15 @@
 import { CardContent, Stack } from '@mui/material';
 import Decimal from 'decimal.js';
-import type { Chemical } from '../../../types';
+import type { Chemical, ContainerDetail } from '../../../types';
 import { ChemicalFormula } from '../../shared/ChemicalFormula';
 import { DetailRow } from '../../shared/DetailRow';
 
 // Read-only body of ChemicalDetail's card
-export const ChemicalView = ({ chemical }: { chemical: Chemical }) => (
+export const ChemicalView = ({
+  chemical,
+}: {
+  chemical: Chemical | ContainerDetail['chemical'];
+}) => (
   <CardContent>
     <Stack spacing={1.5}>
       <DetailRow label="CAS #">{chemical.cas}</DetailRow>
