@@ -14,6 +14,15 @@ from .models import (
     most_recent_checkout_event_subquery,
 )
 
+from .services import get_expiring_soon, get_checked_out, get_restock_soon, get_recently_added
+
+view_choices = (
+    ("recently_added", "Recently Added"),
+    ("restock_soon", "Restock Soon"),
+    ("checked_out", "Checked Out"),
+    ("expiring_soon", "Expired/Expiring Soon"),
+)
+
 
 class ContainerFilter(df.FilterSet):
     name = df.CharFilter(lookup_expr="icontains")
@@ -32,6 +41,7 @@ class ContainerFilter(df.FilterSet):
     # A location and everything under it (the plain `location` filter is
     # that one location only)
     in_location = df.NumberFilter(method="filter_in_location")
+    view = df.ChoiceFilter(choices=view_choices, method="filter_view")
 
     class Meta:
         model = Container
@@ -61,6 +71,18 @@ class ContainerFilter(df.FilterSet):
         return queryset.annotate(most_recent_event_action=Subquery(most_recent_action)).filter(
             most_recent_event_action=value
         )
+
+    def filter_view(self, queryset, name, value):
+        match value:
+            case "recently_added":
+                queryset = get_recently_added(queryset)
+            case "restock_soon":
+                queryset = get_restock_soon(queryset)
+            case "checked_out":
+                queryset = get_checked_out(queryset)
+            case "expiring_soon":
+                queryset = get_expiring_soon(queryset)
+        return queryset
 
 
 class ChemicalFilter(df.FilterSet):

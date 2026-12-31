@@ -5,7 +5,7 @@ import { getLocationMenu, transferContainers } from '../../../api/inventory';
 import { containerKeys, dashboardKeys, locationKeys } from '../../../api/queryKeys';
 import { useScanHandler, useScanner } from '../../../scanner/ScannerContext';
 import type { ScanTarget } from '../../../scanner/identify';
-import type { Container } from '../../../types';
+import type { ContainerDetail } from '../../../types';
 import { ActionFormCard } from '../../shared/ActionFormCard';
 import { ConfirmDialog } from '../../shared/ConfirmDialog';
 import { LocationSelect } from '../../shared/LocationSelect';
@@ -17,7 +17,7 @@ import { lookUpUsableContainer } from '../../shared/scanList/lookups';
 import { ScanListView } from '../../shared/scanList/ScanListView';
 import { useScanList, type ScanItem } from '../../shared/scanList/useScanList';
 
-type TransferTarget = { items: ScanItem<Container>[]; location: string };
+type TransferTarget = { items: ScanItem<ContainerDetail>[]; location: string };
 
 // Move Containers: scan the containers, then scan the shelf they're going
 // to. Scanning a location sets the destination and asks to confirm; it can

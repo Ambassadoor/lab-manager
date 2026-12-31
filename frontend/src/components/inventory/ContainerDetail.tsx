@@ -10,15 +10,16 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  Skeleton,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { getContainerDetails } from '../../api/inventory';
-import { containerKeys, printerKeys } from '../../api/queryKeys';
-import type { Container } from '../../types';
+import { containerKeys, printerKeys, dashboardKeys } from '../../api/queryKeys';
+import { type ContainerListItem, type Dashboard } from '../../types';
 import {
   Close,
   DeleteOutlined,
@@ -30,7 +31,7 @@ import {
   UnfoldMore,
   UploadFile,
 } from '@mui/icons-material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { WeighInTable } from './WeighinTable';
 import { NotFound } from '../shared/NotFound';
 import { useAuth } from '../../context/AuthContext';
@@ -43,9 +44,10 @@ import { printContainerLabel } from '../shared/printTemplates';
 import { ContainerView } from './ContainerView';
 import { ContainerEditForm } from './ContainerEditForm';
 import { DiscardDialog } from './DiscardDialog';
+import { ChemicalView } from './chemicals/ChemicalView';
 
 type ContainerDetailProps = {
-  data?: Container;
+  data?: ContainerListItem;
   onClose?: () => void;
   // Overrides the card's default look (outlined when given `data`, as in the
   // Containers drawer) — e.g. to match elevated sibling panels on Locations.
@@ -56,12 +58,34 @@ type ContainerDetailProps = {
 // or — given `data` — the Containers drawer / Locations preview. Owns the
 // data, header and actions menu; the body is ContainerView or, while
 // editing, ContainerEditForm.
+
+const findInLists = (queryClient: QueryClient, slug: string) => {
+  for (const [k, rows] of queryClient.getQueriesData<ContainerListItem[]>({
+    queryKey: containerKeys.list(),
+  })) {
+    const row = rows?.find((c) => c.slug === slug);
+    if (row) {
+      return { row, updatedAt: queryClient.getQueryState(k)?.dataUpdatedAt };
+    }
+  }
+  for (const [k, rows] of queryClient.getQueriesData<Dashboard>({
+    queryKey: dashboardKeys.all,
+  })) {
+    if (!rows) continue;
+    for (const items of Object.values(rows)) {
+      const row = items.find((c) => c.slug === slug);
+      if (row) {
+        return { row, updatedAt: queryClient.getQueryState(k)?.dataUpdatedAt };
+      }
+    }
+  }
+};
+
 export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailProps) => {
   const { user } = useAuth();
   const canEdit = hasRoleAtLeast(user, 'stockroom');
   const canDiscard = hasRoleAtLeast(user, 'coordinator');
 
-  const location = useLocation();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [sdsDialogOpen, setSdsDialogOpen] = useState(false);
@@ -77,25 +101,21 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
   };
   const params = useParams();
 
-  const seed: Container | undefined = data ?? location.state ?? undefined;
+  const seed: ContainerListItem | undefined = data ?? undefined;
 
-  // `seed` (drawer/preview row data, or router state) renders immediately as
-  // initialData; the query stays enabled for those views too so an edit's
-  // invalidation actually refetches, instead of leaving the panel showing
-  // the pre-edit values.
+  const queryClient = useQueryClient();
   const slug = params.id ?? seed?.slug;
+  const summary = slug ? findInLists(queryClient, slug) : undefined;
+
   const {
     data: container,
     isPending,
     isError,
   } = useQuery({
-    queryKey: containerKeys.detail(slug ?? ''),
+    queryKey: containerKeys.detail(slug!),
     queryFn: () => getContainerDetails(slug!),
     enabled: !!slug,
-    initialData: seed,
   });
-
-  const queryClient = useQueryClient();
 
   const printMutation = useMutation({
     mutationFn: printContainerLabel,
@@ -110,10 +130,9 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
   // ErrorBoundary on its own (no throwOnError configured) — so it has to be
   // checked here rather than relying on App.tsx's error page.
   if (isError) return <NotFound />;
-  if (isPending || !container) return null;
 
-  const checkedOut = container.checkout_status?.action === 'out';
-  const discarded = !!container.date_discarded;
+  const checkedOut = container?.checkout_status?.action === 'out';
+  const discarded = !!container?.date_discarded;
 
   return (
     <>
@@ -124,17 +143,17 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
           local Snackbar here. */}
       {!onClose && <PendingResultSnackbar />}
       <PrintResultSnackbar mutation={printMutation} label="Container label" />
-      {canEdit && (
+      {canEdit && !isPending && (
         <SdsUploadDialog
           open={sdsDialogOpen}
           setOpen={setSdsDialogOpen}
           containerId={container.id}
-          chemicalId={container.chemical}
+          chemicalId={container.chemical?.id}
           manufacturer={container.manufacturer}
           productNum={container.product_num}
         />
       )}
-      {canEdit && container.latest_sds && (
+      {canEdit && !isPending && container.latest_sds && (
         <>
           <SdsCorrectDialog
             sds={container.latest_sds}
@@ -146,14 +165,14 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
             open={replaceOpen}
             setOpen={setReplaceOpen}
             containerId={container.id}
-            chemicalId={container.chemical}
+            chemicalId={container.chemical?.id}
             manufacturer={container.manufacturer}
             productNum={container.product_num}
             replacing={container.latest_sds}
           />
         </>
       )}
-      {canDiscard && (
+      {canDiscard && !isPending && (
         <DiscardDialog
           container={container}
           open={discardOpen}
@@ -175,15 +194,24 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
           {/* Header stays the same in view and edit mode (the Name field
               lives in the edit form) so the card doesn't jump on toggle */}
           <CardHeader
-            title={container.name}
+            title={isPending ? summary ? summary.row.name : <Skeleton /> : container.name}
             subheader={
               <Stack
                 direction="row"
                 spacing={1}
                 sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 0.5 }}
               >
-                <span>{container.label}</span>
-                {discarded ? (
+                <span>
+                  {isPending ? summary ? summary.row.label : <Skeleton /> : container.label}
+                </span>
+                {isPending ? (
+                  <Skeleton
+                    variant="rounded"
+                    width={72}
+                    height={32}
+                    sx={{ borderRadius: '16px' }}
+                  />
+                ) : discarded ? (
                   <Chip size="small" label="Discarded" />
                 ) : (
                   <Chip
@@ -199,106 +227,124 @@ export const ContainerDetail = ({ data, onClose, elevation }: ContainerDetailPro
               </Stack>
             }
             action={
-              <Box>
-                {(data || canEdit || canDiscard) && (
-                  <Tooltip title="Actions">
-                    <IconButton
-                      aria-haspopup="menu"
-                      onClick={(e) => setMenuAnchor(e.currentTarget)}
-                    >
-                      <MoreVert />
-                    </IconButton>
-                  </Tooltip>
-                )}
-                <Menu
-                  anchorEl={menuAnchor}
-                  open={menuAnchor !== null}
-                  onClose={() => setMenuAnchor(null)}
-                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                >
-                  {data && (
-                    <MenuItem
-                      // Absolute — this panel is also embedded on the
-                      // Inventory page, where a relative path breaks
-                      onClick={menuAction(() =>
-                        navigate(`/inventory/containers/${data.slug}`, { state: data })
-                      )}
-                    >
-                      <ListItemIcon>
-                        <UnfoldMore fontSize="small" />
-                      </ListItemIcon>
-                      <ListItemText>Open full page</ListItemText>
-                    </MenuItem>
+              !isPending && (
+                <Box>
+                  {(data || canEdit || canDiscard) && (
+                    <Tooltip title="Actions">
+                      <IconButton
+                        aria-haspopup="menu"
+                        onClick={(e) => setMenuAnchor(e.currentTarget)}
+                      >
+                        <MoreVert />
+                      </IconButton>
+                    </Tooltip>
                   )}
-                  {/* Hidden while editing — the form's own Cancel covers leaving */}
-                  {canEdit && !editing && (
-                    <MenuItem onClick={menuAction(() => setEditing(true))}>
-                      <ListItemIcon>
-                        <Edit fontSize="small" color="info" />
-                      </ListItemIcon>
-                      <ListItemText>Edit</ListItemText>
-                    </MenuItem>
-                  )}
-                  {canEdit && (
-                    <MenuItem onClick={menuAction(() => printMutation.mutate(container))}>
-                      <ListItemIcon>
-                        <Print fontSize="small" color="success" />
-                      </ListItemIcon>
-                      <ListItemText>Print label</ListItemText>
-                    </MenuItem>
-                  )}
-                  {canEdit && (
-                    <MenuItem onClick={menuAction(() => setSdsDialogOpen(true))}>
-                      <ListItemIcon>
-                        <UploadFile fontSize="small" />
-                      </ListItemIcon>
-                      <ListItemText>
-                        {container.latest_sds ? 'Upload new SDS revision' : 'Upload SDS'}
-                      </ListItemText>
-                    </MenuItem>
-                  )}
-                  {canEdit && container.latest_sds && (
-                    <MenuItem onClick={menuAction(() => setCorrectOpen(true))}>
-                      <ListItemIcon>
-                        <EditNote fontSize="small" />
-                      </ListItemIcon>
-                      <ListItemText>Correct SDS</ListItemText>
-                    </MenuItem>
-                  )}
-                  {canDiscard && (
-                    <MenuItem onClick={menuAction(() => setDiscardOpen(true))}>
-                      <ListItemIcon>
-                        {discarded ? (
-                          <RestoreFromTrash fontSize="small" />
-                        ) : (
-                          <DeleteOutlined fontSize="small" color="error" />
+                  <Menu
+                    anchorEl={menuAnchor}
+                    open={menuAnchor !== null}
+                    onClose={() => setMenuAnchor(null)}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  >
+                    {data && (
+                      <MenuItem
+                        // Absolute — this panel is also embedded on the
+                        // Inventory page, where a relative path breaks
+                        onClick={menuAction(() =>
+                          navigate(`/inventory/containers/${data.slug}`, { state: data })
                         )}
-                      </ListItemIcon>
-                      <ListItemText>{discarded ? 'Restore' : 'Mark as discarded'}</ListItemText>
-                    </MenuItem>
+                      >
+                        <ListItemIcon>
+                          <UnfoldMore fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText>Open full page</ListItemText>
+                      </MenuItem>
+                    )}
+                    {/* Hidden while editing — the form's own Cancel covers leaving */}
+                    {canEdit && !editing && (
+                      <MenuItem onClick={menuAction(() => setEditing(true))}>
+                        <ListItemIcon>
+                          <Edit fontSize="small" color="info" />
+                        </ListItemIcon>
+                        <ListItemText>Edit</ListItemText>
+                      </MenuItem>
+                    )}
+                    {canEdit && (
+                      <MenuItem onClick={menuAction(() => printMutation.mutate(container))}>
+                        <ListItemIcon>
+                          <Print fontSize="small" color="success" />
+                        </ListItemIcon>
+                        <ListItemText>Print label</ListItemText>
+                      </MenuItem>
+                    )}
+                    {canEdit && (
+                      <MenuItem onClick={menuAction(() => setSdsDialogOpen(true))}>
+                        <ListItemIcon>
+                          <UploadFile fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText>
+                          {container.latest_sds ? 'Upload new SDS revision' : 'Upload SDS'}
+                        </ListItemText>
+                      </MenuItem>
+                    )}
+                    {canEdit && container.latest_sds && (
+                      <MenuItem onClick={menuAction(() => setCorrectOpen(true))}>
+                        <ListItemIcon>
+                          <EditNote fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText>Correct SDS</ListItemText>
+                      </MenuItem>
+                    )}
+                    {canDiscard && (
+                      <MenuItem onClick={menuAction(() => setDiscardOpen(true))}>
+                        <ListItemIcon>
+                          {discarded ? (
+                            <RestoreFromTrash fontSize="small" />
+                          ) : (
+                            <DeleteOutlined fontSize="small" color="error" />
+                          )}
+                        </ListItemIcon>
+                        <ListItemText>{discarded ? 'Restore' : 'Mark as discarded'}</ListItemText>
+                      </MenuItem>
+                    )}
+                  </Menu>
+                  {onClose && (
+                    <Tooltip title="Close">
+                      <IconButton onClick={onClose}>
+                        <Close />
+                      </IconButton>
+                    </Tooltip>
                   )}
-                </Menu>
-                {onClose && (
-                  <Tooltip title="Close">
-                    <IconButton onClick={onClose}>
-                      <Close />
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </Box>
+                </Box>
+              )
             }
           />
           <Divider />
-          {editing ? (
+          {!isPending && editing ? (
             <ContainerEditForm container={container} onDone={() => setEditing(false)} />
           ) : (
-            <ContainerView container={container} showCurrentWeight={!!data} />
+            <CardContent sx={{ pb: 0 }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Product Details
+              </Typography>
+              {container ? (
+                <ContainerView container={container} showCurrentWeight={!!data} />
+              ) : summary ? (
+                <ContainerView container={summary.row} showCurrentWeight={!!data} />
+              ) : null}
+            </CardContent>
           )}
           {/* Full page only — always shown rather than behind an expander,
               since the page has the room for it */}
-          {!data && !editing && (
+          {!data && !editing && !isPending && (
             <>
+              <Divider />
+              <CardContent sx={{ pb: 0 }}>
+                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                  Chemical Details
+                </Typography>
+                <ChemicalView chemical={container.chemical} />
+              </CardContent>
               <Divider />
               <CardContent>
                 <Typography variant="subtitle2" color="text.secondary" gutterBottom>

@@ -12,7 +12,7 @@ from ..models import (
     descendant_location_ids,
 )
 from ..storage_rules import check_storage_conflicts
-from .chemicals import SDSSerializer
+from .chemicals import SDSSerializer, ChemicalSummarySerializer
 from .locations import ContainerLocationSerializer, LocationTypeSerializer
 
 
@@ -57,11 +57,7 @@ class ContainerSerializer(serializers.ModelSerializer):
     quantity = serializers.ReadOnlyField(label="Quantity")
     has_estimated_usage = serializers.ReadOnlyField(label="Has Estimated Usage?")
     location = ContainerLocationSerializer()
-    # Read-only PK, not nested — the frontend only needs the id, to fall
-    # back to the chemical's other SDS when this container has none of its
-    # own (see useContainerSdsFallback.ts). Writes still go through
-    # ContainerWriteSerializer, unaffected by this being read-only here.
-    chemical = serializers.PrimaryKeyRelatedField(read_only=True)
+    chemical = ChemicalSummarySerializer(read_only=True)
     percent_remaining = serializers.SerializerMethodField()
     latest_reading = serializers.SerializerMethodField()
     checkout_status = serializers.SerializerMethodField()
@@ -118,16 +114,73 @@ class ContainerSerializer(serializers.ModelSerializer):
         if latest:
             return SDSSerializer(latest).data
 
-    # Delegates to Container.percent_remaining — the one place this is
-    # computed, so DashboardView's restock_soon can use the exact same
-    # logic instead of a second, independently-drifting implementation
-    # (see that property's docstring for the bug this caused).
+    # Delegates to Container.percent_remaining, which uses the SQL annotation
+    # when the queryset has one (see the comment above that property).
     # A Decimal, which the JSON renderer writes as a number
     @extend_schema_field(serializers.FloatField(allow_null=True))
     def get_percent_remaining(self, obj):
         return obj.percent_remaining
 
     # Returns the current checkout status ("in/out")
+    @extend_schema_field(CheckoutEventSerializer(allow_null=True))
+    def get_checkout_status(self, obj):
+        latest = obj.latest_event()
+        if latest:
+            return CheckoutEventSerializer(latest).data
+
+
+class ContainerListSerializer(serializers.ModelSerializer):
+    label = serializers.ReadOnlyField(label="ID")
+    is_opened = serializers.ReadOnlyField(label="Opened?")
+    quantity = serializers.ReadOnlyField(label="Quantity")
+    location = ContainerLocationSerializer()
+    latest_sds = serializers.SerializerMethodField()
+    slug = serializers.ReadOnlyField()
+    chemical = serializers.PrimaryKeyRelatedField(read_only=True)
+
+    class Meta:
+        model = Container
+        fields = [
+            "id",
+            "label",
+            "name",
+            "location",
+            "manufacturer",
+            "quantity",
+            "product_num",
+            "is_opened",
+            "latest_sds",
+            "slug",
+            "chemical",
+        ]
+
+    # Returns this container's own most recent SDS, if it has one — a
+    # container with none should fall back to its chemical's other SDS
+    # (see ChemicalSerializer.get_sds), which the frontend fetches
+    # separately rather than this serializer guessing at a substitute.
+    @extend_schema_field(SDSSerializer(allow_null=True))
+    def get_latest_sds(self, obj):
+        latest = obj.latest_sds()
+        if latest:
+            return SDSSerializer(latest).data
+
+
+class InventoryDashboardSerializer(ContainerListSerializer):
+    percent_remaining = serializers.SerializerMethodField()
+    checkout_status = serializers.SerializerMethodField()
+
+    class Meta(ContainerListSerializer.Meta):
+        fields = ContainerListSerializer.Meta.fields + [
+            "percent_remaining",
+            "expiration_date",
+            "checkout_status",
+            "date_received",
+        ]
+
+    @extend_schema_field(serializers.FloatField(allow_null=True))
+    def get_percent_remaining(self, obj):
+        return obj.percent_remaining
+
     @extend_schema_field(CheckoutEventSerializer(allow_null=True))
     def get_checkout_status(self, obj):
         latest = obj.latest_event()

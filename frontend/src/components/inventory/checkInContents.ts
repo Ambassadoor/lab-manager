@@ -1,4 +1,4 @@
-import type { Container, ContainerPatch } from '../../types';
+import type { ContainerDetail as Container, ContainerPatch } from '../../types';
 import { isVolumeUnit } from '../shared/units';
 
 // What Check In can fill in about a container's original contents, so a

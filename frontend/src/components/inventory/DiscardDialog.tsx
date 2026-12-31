@@ -4,12 +4,12 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { useForm } from 'react-hook-form';
 import { discardContainer, restoreContainer } from '../../api/inventory';
 import { containerKeys, dashboardKeys, locationKeys } from '../../api/queryKeys';
-import type { Container } from '../../types';
+import type { ContainerDetail } from '../../types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { RhfDateField } from '../shared/RhfDateField';
 
 type DiscardDialogProps = {
-  container: Container;
+  container: ContainerDetail;
   open: boolean;
   onClose: () => void;
 };

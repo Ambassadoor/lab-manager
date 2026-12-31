@@ -19,7 +19,7 @@ import { checkIfDiscarded, createWeighIn, patchContainer } from '../../api/inven
 import { containerKeys, dashboardKeys } from '../../api/queryKeys';
 import { useScanHandler, useScanner } from '../../scanner/ScannerContext';
 import type { ScanTarget } from '../../scanner/identify';
-import type { Container, ContainerPatch, WeighInDefaults } from '../../types';
+import type { ContainerDetail, ContainerPatch, WeighInDefaults } from '../../types';
 import { ActionFormCard } from '../shared/ActionFormCard';
 import { TareField } from './TareField';
 import { NO_CONTENTS, contentsPatch, contentsProblem, type Contents } from './checkInContents';
@@ -33,7 +33,7 @@ import { useScanList, type ScanItem } from '../shared/scanList/useScanList';
 
 // What Check In needs to know about each container: the container, and
 // whether it still lacks a real tare weight (then one can be entered here).
-type CheckInDetail = { container: Container; needsTare: boolean };
+type CheckInDetail = { container: ContainerDetail; needsTare: boolean };
 type Weights = { weight: string; tare: string; contents: Contents };
 const NO_WEIGHTS: Weights = { weight: '', tare: '', contents: NO_CONTENTS };
 

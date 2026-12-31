@@ -3,11 +3,11 @@ import { ApiError } from '../../../api/client';
 import { getContainerDetails, getLocationMenu } from '../../../api/inventory';
 import { locationKeys } from '../../../api/queryKeys';
 import type { ScanTarget } from '../../../scanner/identify';
-import type { Container } from '../../../types';
+import type { ContainerDetail } from '../../../types';
 
 // Looks a container up for an Actions panel list; a missing one becomes
 // a message the list shows on its row.
-export async function lookUpContainer(target: ScanTarget): Promise<Container> {
+export async function lookUpContainer(target: ScanTarget): Promise<ContainerDetail> {
   if (target.kind !== 'container') throw new Error(`${target.label} isn't a container`);
   try {
     return await getContainerDetails(target.slug);
@@ -22,7 +22,7 @@ export async function lookUpContainer(target: ScanTarget): Promise<Container> {
 // For lists that act on containers still on the shelves (Check Out, Move
 // Containers): a discarded one is refused on its row before submitting,
 // as the server would refuse it anyway.
-export async function lookUpUsableContainer(target: ScanTarget): Promise<Container> {
+export async function lookUpUsableContainer(target: ScanTarget): Promise<ContainerDetail> {
   const container = await lookUpContainer(target);
   if (container.date_discarded) throw new Error(`${container.label} has been discarded`);
   return container;

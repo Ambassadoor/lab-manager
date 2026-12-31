@@ -17,7 +17,7 @@ import { getChemicalById } from '../../../api/inventory';
 import { chemicalKeys } from '../../../api/queryKeys';
 import { useState } from 'react';
 import { Edit } from '@mui/icons-material';
-import type { SDS } from '../../../types';
+import type { SDS, Chemical } from '../../../types';
 import { NotFound } from '../../shared/NotFound';
 import { useAuth } from '../../../context/AuthContext';
 import { hasRoleAtLeast } from '../../shared/roles';
@@ -34,7 +34,7 @@ export const ChemicalDetail = () => {
   const location = useLocation();
   const { chemId } = useParams();
 
-  const seed = location.state ?? undefined;
+  const seed: Chemical = location.state ?? undefined;
 
   // Checked locally rather than via throwOnError — a missing chemical id is
   // an expected 404, not an unexpected crash, and should show the friendly
@@ -84,21 +84,29 @@ export const ChemicalDetail = () => {
           <Typography variant="subtitle1" sx={{ mb: 1 }}>
             Safety Data Sheets
           </Typography>
+          {/* Filter out duplicate sds */}
           {chemical.sds && chemical.sds.length > 0 ? (
             <List dense disablePadding>
-              {chemical.sds.map((s: SDS) => (
-                <ListItemButton key={s.id} component={RouterLink} to={`/sds/${s.id}`} divider>
-                  <ListItemText
-                    primary={`${s.container.name} — ${s.file_name}`}
-                    secondary={[
-                      s.revision_date && `Rev. date ${s.revision_date}`,
-                      s.revision_number != null && `Rev. # ${s.revision_number}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  />
-                </ListItemButton>
-              ))}
+              {chemical.sds
+                .reduce((a: SDS[], c) => {
+                  if (!a.some((s) => s.drive_id === c.drive_id)) {
+                    a.push(c);
+                  }
+                  return a;
+                }, [])
+                .map((s: SDS) => (
+                  <ListItemButton key={s.id} component={RouterLink} to={`/sds/${s.id}`} divider>
+                    <ListItemText
+                      primary={`${s.container.name} — ${s.file_name}`}
+                      secondary={[
+                        s.revision_date && `Rev. date ${s.revision_date}`,
+                        s.revision_number != null && `Rev. # ${s.revision_number}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    />
+                  </ListItemButton>
+                ))}
             </List>
           ) : (
             <Typography variant="body2" color="text.secondary">

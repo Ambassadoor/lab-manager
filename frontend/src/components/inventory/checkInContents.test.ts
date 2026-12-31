@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Container } from '../../types';
+import type { ContainerDetail } from '../../types';
 import {
   NO_CONTENTS,
   contentsPatch,
@@ -8,8 +8,8 @@ import {
   withContents,
 } from './checkInContents';
 
-const container = (fields: Partial<Container>) =>
-  ({ initial_quantity: null, quantity_unit: null, density: null, ...fields }) as Container;
+const container = (fields: Partial<ContainerDetail>) =>
+  ({ initial_quantity: null, quantity_unit: null, density: null, ...fields }) as ContainerDetail;
 
 describe('missingContents', () => {
   it('asks for quantity when there is none, and density only for a volume', () => {

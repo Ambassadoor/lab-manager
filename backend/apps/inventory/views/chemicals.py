@@ -62,7 +62,7 @@ class ChemicalView(ModelViewSet):
             super()
             .get_queryset()
             .select_related("storage_category")
-            .prefetch_related("ingredients")
+            .prefetch_related("ingredients", "components")
         )
 
     # Returns any mixtures or chemicals associated with the provided cas nums

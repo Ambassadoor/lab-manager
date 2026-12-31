@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import type { Container } from '../../types';
+import type { ContainerDetail } from '../../types';
 
 // Converts a quantity from currentUnit to defaultUnit's unit family (mass or volume).
 export const convertUnits = (
@@ -28,7 +28,7 @@ const ML_PER_UNIT: Record<string, number> = { mL: 1, L: 1000 };
 // Litres or millilitres: a volume, which needs a density to give a mass.
 export const isVolumeUnit = (unit: string | null | undefined) => !!unit && unit in ML_PER_UNIT;
 
-type ContentFields = Pick<Container, 'initial_quantity' | 'quantity_unit' | 'density'>;
+type ContentFields = Pick<ContainerDetail, 'initial_quantity' | 'quantity_unit' | 'density'>;
 
 // The original contents' mass in grams, as Container.initial_content_mass
 // on the backend: a mass converted to grams, or a volume times its density

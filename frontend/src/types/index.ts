@@ -72,14 +72,16 @@ export type CheckoutEvent = components['schemas']['CheckoutEvent'];
 export type WeightReading = components['schemas']['WeightReading'];
 export type LocationType = components['schemas']['LocationType'];
 export type Dashboard = components['schemas']['Dashboard'];
+export type DashboardContainers = components['schemas']['InventoryDashboard'][];
 // The computed fields (latest_reading, checkout_status, latest_sds,
 // percent_remaining) are typed by @extend_schema_field on the backend, so
 // these come straight from the generated schema, nulls included.
-export type Container = components['schemas']['Container'];
+export type ContainerListItem = components['schemas']['ContainerList'];
+export type ContainerDetail = components['schemas']['Container'];
 
 export interface Location extends Omit<ApiLocation, 'children'> {
   children: Location[];
-  containers: Container[];
+  containers: ContainerListItem[];
 }
 
 export type WeighInDefaults = {

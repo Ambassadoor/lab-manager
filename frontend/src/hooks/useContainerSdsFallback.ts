@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getSdsList } from '../api/sds';
 import { sdsKeys } from '../api/queryKeys';
-import type { Container } from '../types';
+import type { ContainerDetail, ContainerListItem } from '../types';
 
 // A container with no SDS of its own falls back to showing its chemical's
 // other SDS instead — better than nothing for someone who's just been
@@ -13,11 +13,16 @@ import type { Container } from '../types';
 // `container` is optional so this can be called unconditionally before an
 // early `return null` while a container query is still pending (the Rules
 // of Hooks — every render has to call the same hooks in the same order).
-export function useContainerSdsFallback(container: Container | undefined) {
-  const enabled = !!container && !container.latest_sds;
+export function useContainerSdsFallback(
+  container: ContainerDetail | ContainerListItem | undefined
+) {
+  const chemicalId =
+    typeof container?.chemical === 'number' ? container.chemical : container?.chemical.id;
+  const enabled = !!container && !container.latest_sds && !!chemicalId;
+
   const query = useQuery({
-    queryKey: sdsKeys.list({ chemical: container?.chemical }),
-    queryFn: () => getSdsList({ chemical: container?.chemical }),
+    queryKey: sdsKeys.list({ chemical: chemicalId }),
+    queryFn: () => getSdsList({ chemical: chemicalId }),
     enabled,
   });
 
